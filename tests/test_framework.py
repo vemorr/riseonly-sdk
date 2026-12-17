@@ -613,3 +613,52 @@ def test_message_date_preserves_timestamp_validation_and_serialization():
     assert message.model_dump()["date"] == raw["date"]
     with pytest.raises(ValidationError):
         Message.model_validate({**raw, "date": "invalid-date"})
+
+
+@pytest.mark.parametrize("method", ["answer", "answer_video"])
+@pytest.mark.parametrize("include_null_name", [False, True])
+async def test_partial_via_bot_in_send_response_keeps_handler_running(method, include_null_name):
+    partial_bot = {"id": "bot-reference", "is_bot": True}
+    if include_null_name:
+        partial_bot["first_name"] = None
+    returned = raw_update()["message"]
+    returned["via_bot"] = partial_bot
+    returned["reply_to_message"] = dict(returned)
+    calls, completed = [], []
+
+    async def fetch(url, init):
+        calls.append(url.rsplit("/", 1)[-1])
+        return Response.json({"ok": True, "result": returned})
+
+    dp = Dispatcher()
+
+    @dp.message()
+    async def handler(message: Message):
+        argument = "hello" if method == "answer" else "https://example.com/video.mp4"
+        sent = await getattr(message, method)(argument)
+        assert sent.via_bot.id == "bot-reference"
+        assert sent.via_bot.first_name is None
+        assert sent.via_bot.full_name is None
+        assert sent.reply_to_message.via_bot.first_name is None
+        completed.append(sent.message_id)
+
+    try:
+        async with Bot("token", fetch=fetch) as bot:
+            await dp.feed_raw_update(bot, raw_update())
+        assert completed == ["m-1"]
+        assert calls == ["sendMessage" if method == "answer" else "sendVideo"]
+    finally:
+        await dp.fsm.close()
+
+
+def test_user_partial_name_does_not_relax_identity_validation():
+    from riseonly.types import User
+    from riseonly.wire_types import User as WireUser
+
+    user = User(id="u", is_bot=False, first_name="Name")
+    assert user.first_name == user.full_name == "Name"
+    assert User(id="u", is_bot=False, name="Display").full_name == "Display"
+    assert "first_name" in WireUser.__optional_keys__
+    for raw in ({"is_bot": True}, {"id": "u"}, {"id": "u", "is_bot": True, "first_name": {}}):
+        with pytest.raises(ValidationError):
+            User.model_validate(raw)

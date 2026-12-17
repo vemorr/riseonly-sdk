@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 class User(TelegramObject):
     id: str | int
     is_bot: bool
-    first_name: str
+    first_name: str | None = None
     name: str | None = None
     username: str | None = None
     tag: str | None = None
@@ -56,7 +56,7 @@ class User(TelegramObject):
     privacy_mode: bool | None = None
 
     @property
-    def full_name(self) -> str:
+    def full_name(self) -> str | None:
         return self.name or self.first_name
 
 

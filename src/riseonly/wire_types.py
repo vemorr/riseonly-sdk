@@ -136,7 +136,7 @@ User = TypedDict(
     {
         "id": Required["str"],
         "is_bot": Required["bool"],
-        "first_name": Required["str"],
+        "first_name": NotRequired["str | None"],
         "name": NotRequired["str"],
         "username": NotRequired["str"],
         "tag": NotRequired["str"],

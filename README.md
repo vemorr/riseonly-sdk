@@ -8,7 +8,7 @@
 - RiseOnly: **@vemorr**.
 - Портфолио: **[vemorr.dev](https://vemorr.dev)**.
 
-Версия SDK: **1.0.3**. Python **3.11–3.15**.
+Версия SDK: **1.0.4**. Python **3.11–3.15**.
 Код маршрутизации, middleware и FSM включён в библиотеку.
 
 ## Установка
@@ -38,7 +38,7 @@ python -m pip install '.[mongo]'
 Из собранного wheel:
 
 ```bash
-python -m pip install dist/riseonly_sdk-1.0.3-py3-none-any.whl
+python -m pip install dist/riseonly_sdk-1.0.4-py3-none-any.whl
 ```
 
 Имя дистрибутива — `riseonly-sdk`; импорт — `riseonly`.
@@ -345,6 +345,8 @@ shutdown дожидается этих задач и закрывает клие
 
 `Message.date` имеет значение `None`, если API не передал дату сообщения.
 Если дата передана, она доступна как `datetime`.
+`User.first_name` и `User.full_name` могут быть `None`: например, `via_bot`
+в ответе на отправку сообщения может содержать только `id` и `is_bot`.
 
 - `Bot`, `Dispatcher`, `Router`, `F`, объектные `types` — основной интерфейс библиотеки.
 - `ApiClient` и `RiseonlyBot` сохраняют предыдущий API, camelCase и словарные ответы.

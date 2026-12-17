@@ -105,8 +105,8 @@ for name, base, body in blocks + extra:
             raise ValueError((name, field))
         key, optional, typ = match.groups()
         annotation = convert(typ, name + key.title().replace("_", ""))
-        if name == "Message" and key == "date":
-            # Live API responses may omit the date or return null.
+        if (name, key) in {("Message", "date"), ("User", "first_name")}:
+            # Live responses may omit dates or names in partial user references.
             optional = "?"
             annotation += " | None"
         fields.append(f"    {key!r}: {'NotRequired' if optional else 'Required'}[{annotation!r}],")
