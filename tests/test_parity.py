@@ -310,6 +310,7 @@ def test_public_export_and_type_coverage(oracle):
         obj = getattr(riseonly.wire_types, name)
         if hasattr(obj, "__required_keys__"):
             typing.get_type_hints(obj, vars(riseonly.wire_types), include_extras=True)
-    assert riseonly.wire_types.Message.__required_keys__ == {"message_id", "date", "chat"}
+    assert riseonly.wire_types.Message.__required_keys__ == {"message_id", "chat"}
+    assert "date" in riseonly.wire_types.Message.__optional_keys__
     assert riseonly.SendMessageOptions.__required_keys__ == {"chat_id", "text"}
     assert set(API_CASES) == set(SUPPORTED_METHODS)

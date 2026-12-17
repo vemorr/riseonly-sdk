@@ -105,6 +105,10 @@ for name, base, body in blocks + extra:
             raise ValueError((name, field))
         key, optional, typ = match.groups()
         annotation = convert(typ, name + key.title().replace("_", ""))
+        if name == "Message" and key == "date":
+            # Live API responses may omit the date or return null.
+            optional = "?"
+            annotation += " | None"
         fields.append(f"    {key!r}: {'NotRequired' if optional else 'Required'}[{annotation!r}],")
     output.append(f"\n{name} = TypedDict({name!r}, {{\n" + "\n".join(fields) + "\n})\n")
 # Anonymous objects discovered during conversion are emitted separately.

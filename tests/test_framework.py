@@ -329,7 +329,8 @@ async def test_scene_entry_transition_and_exit(transport):
     await dp.fsm.close()
 
 
-async def test_native_polling_lifecycle_concurrency_and_shutdown():
+@pytest.mark.parametrize("include_date", [True, False])
+async def test_native_polling_lifecycle_concurrency_and_shutdown(include_date):
     calls, handled, lifecycle = [], [], []
     seen = asyncio.Event()
     gate = asyncio.Event()
@@ -342,7 +343,11 @@ async def test_native_polling_lifecycle_concurrency_and_shutdown():
                 {"ok": True, "result": {"id": "b", "is_bot": True, "first_name": "Bot"}}
             )
         if len([c for c in calls if c[0] == "getUpdates"]) == 1:
-            return Response.json({"ok": True, "result": [raw_update(number=i) for i in range(3)]})
+            updates = [raw_update(number=i) for i in range(3)]
+            if not include_date:
+                for update in updates:
+                    del update["message"]["date"]
+            return Response.json({"ok": True, "result": updates})
         await gate.wait()
         return Response.json({"ok": True, "result": []})
 
@@ -560,3 +565,52 @@ async def test_native_command_scope_models(transport):
         "scope": "chat:group-id",
         "language_code": "ru",
     }
+
+
+@pytest.mark.parametrize("include_date", [False, True])
+@pytest.mark.parametrize("event_type", ["message", "edited_message", "callback_query"])
+async def test_missing_or_null_message_date_in_api_and_webhook(include_date, event_type):
+    message = raw_update()["message"]
+    if include_date:
+        message["date"] = None
+    else:
+        del message["date"]
+    message["reply_to_message"] = dict(message)
+    event = message
+    if event_type == "callback_query":
+        event = {"id": "callback-1", "from": message["from"], "message": message, "data": "ok"}
+    raw = {"update_id": 1, event_type: event}
+
+    async def fetch(url, init):
+        result = [raw] if url.endswith("/getUpdates") else message
+        return Response.json({"ok": True, "result": result})
+
+    dp = Dispatcher()
+    seen = []
+
+    async def handler(event):
+        received = event.message if event_type == "callback_query" else event
+        assert received.date is None
+        assert received.reply_to_message.date is None
+        sent = await received.answer("received")
+        assert sent.date is None
+        seen.append(received.message_id)
+
+    getattr(dp, event_type).register(handler)
+    try:
+        async with Bot("token", fetch=fetch) as bot:
+            updates = await bot.get_updates()
+            await dp.feed_update(bot, updates[0])
+            await dp.feed_raw_update(bot, raw)
+        assert seen == ["m-1", "m-1"]
+    finally:
+        await dp.fsm.close()
+
+
+def test_message_date_preserves_timestamp_validation_and_serialization():
+    raw = raw_update()["message"]
+    message = Message.model_validate(raw)
+    assert message.date.timestamp() == raw["date"]
+    assert message.model_dump()["date"] == raw["date"]
+    with pytest.raises(ValidationError):
+        Message.model_validate({**raw, "date": "invalid-date"})

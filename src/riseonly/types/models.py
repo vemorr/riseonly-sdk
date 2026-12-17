@@ -14,6 +14,7 @@ from pydantic import Field, model_validator
 
 from riseonly._vendor.engine import types as telegram
 from riseonly._vendor.engine.types import TelegramObject
+from riseonly._vendor.engine.types.custom import DateTime
 
 
 class User(telegram.User):
@@ -92,6 +93,8 @@ class ReplyParameters(telegram.ReplyParameters):
 
 
 class Message(telegram.Message):
+    # The API can omit the date; keep unknown times distinct from real timestamps.
+    date: DateTime | None = None  # type: ignore[assignment]
     message_id: str | int  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
     chat: Chat
     from_user: User | None = Field(None, alias="from")

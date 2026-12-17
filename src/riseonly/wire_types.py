@@ -336,7 +336,7 @@ Message = TypedDict(
     "Message",
     {
         "message_id": Required["str"],
-        "date": Required["int | float"],
+        "date": NotRequired["int | float | None"],
         "timestamp": NotRequired["int | float"],
         "chat": Required["Chat"],
         "from": NotRequired["User"],
