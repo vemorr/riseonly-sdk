@@ -1,47 +1,70 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
-"""RiseOnly event models for vemorr's community-driven SDK.
-
-Extending bundled event objects keeps filters, middleware and FSM interoperable;
-RiseOnly string IDs and its media schema remain native to the wire protocol.
-"""
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
+"""RiseOnly wire models with routing helpers and supported message shortcuts."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field
 
-from riseonly._vendor.engine import types as telegram
 from riseonly._vendor.engine.types import TelegramObject
 from riseonly._vendor.engine.types.custom import DateTime
+from riseonly._vendor.engine.types.update import UpdateTypeLookupError
+
+from ..constants import UPDATE_TYPES
+from ..wire_types import UpdateType
 
 
-class User(telegram.User):
-    id: str | int  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
+class User(TelegramObject):
+    id: str | int
+    is_bot: bool
+    first_name: str
     name: str | None = None
+    username: str | None = None
     tag: str | None = None
-    avatar_url: str | None = None
-    description: str | None = None
     user_chat_id: str | None = None
-
-
-class Chat(telegram.Chat):
-    id: str | int  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    type: str = "private"
-    photo: Any = None
+    bot_is_active: bool | None = None
+    description: str | None = None
     avatar_url: str | None = None
-    member_count: int | None = None
+    banner_url: str | None = None
+    is_premium: bool | None = None
+    is_official: bool | None = None
+    is_online: bool | None = None
+    last_seen: int | float | None = None
+    bot_owner_id: str | None = None
+    can_join_groups: bool | None = None
+    supports_inline_queries: bool | None = None
+    privacy_mode: bool | None = None
+
+    @property
+    def full_name(self) -> str:
+        return self.name or self.first_name
+
+
+class Chat(TelegramObject):
+    id: str | int
+    type: str | None = "private"
+    title: str | None = None
+    username: str | None = None
+    description: str | None = None
+    photo: str | None = None
+    avatar_url: str | None = None
+    logo_url: str | None = None
+    banner_url: str | None = None
+    member_count: int | float | None = None
+    is_public: bool | None = None
+    is_verified: bool | None = None
 
 
 class MediaVariant(TelegramObject):
     variant_type: str | None = None
-    width: int | None = None
-    height: int | None = None
-    size: int | None = None
+    width: int | float | None = None
+    height: int | float | None = None
+    size: int | float | None = None
     file_url: str | None = None
     file_id: str | None = None
-    bitrate: int | None = None
+    bitrate: int | float | None = None
     quality: str | None = None
 
 
@@ -51,14 +74,14 @@ class MediaFile(TelegramObject):
     file_id: str | None = None
     file_url: str | None = None
     thumbnail_url: str | None = None
-    duration: float | None = None
-    width: int | None = None
-    height: int | None = None
+    duration: int | float | None = None
+    width: int | float | None = None
+    height: int | float | None = None
     file_name: str | None = None
-    file_size: int | None = None
+    file_size: int | float | None = None
     mime_type: str | None = None
-    bitrate: int | None = None
-    fps: float | None = None
+    bitrate: int | float | None = None
+    fps: int | float | None = None
     codec: str | None = None
     sticker_id: str | None = None
     pack_id: str | None = None
@@ -67,65 +90,119 @@ class MediaFile(TelegramObject):
     variants: list[MediaVariant] | None = None
 
 
-class MessageEntity(telegram.MessageEntity):
+class MessageEntity(TelegramObject):
+    type: str
+    offset: int
+    length: int
+    url: str | None = None
     user: User | None = None
 
 
+class WebAppInfo(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    url: str
+    bot_id: str | None = None
+    mini_app_id: str | None = None
+
+
+class InlineKeyboardButton(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    text: str
+    url: str | None = None
+    callback_data: str | None = None
+    web_app: WebAppInfo | None = None
+
+
+class ReplyKeyboardButton(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    text: str
+    request_contact: bool | None = None
+    request_location: bool | None = None
+    web_app: WebAppInfo | None = None
+
+
+class InlineKeyboardMarkup(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    inline_keyboard: list[list[InlineKeyboardButton]]
+
+
+class ReplyKeyboardMarkup(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    keyboard: list[list[ReplyKeyboardButton]]
+    resize_keyboard: bool | None = None
+    one_time_keyboard: bool | None = None
+    selective: bool | None = None
+
+
+class ReplyKeyboardRemove(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    remove_keyboard: Literal[True]
+    selective: bool | None = None
+
+
+class ForceReply(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    force_reply: Literal[True]
+    selective: bool | None = None
+
+
+class WebAppData(TelegramObject):
+    data: str
+    button_text: str
+
+
 class ForwardOrigin(TelegramObject):
-    chat_id: str
-    message_id: str
+    chat_id: str | int
+    message_id: str | int
     sender_id: str | None = None
     sender_name: str | None = None
     sender_logo: str | None = None
     date: int | float | None = None
-    forward_chain_count: int | None = None
+    forward_chain_count: int | float | None = None
     original_message_id: str | None = None
 
 
 class ReactionCount(TelegramObject):
     reaction: str
-    count: int
+    count: int | float
     reacted_by_you: bool | None = None
 
 
-class ReplyParameters(telegram.ReplyParameters):
-    message_id: str | int  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-
-
-class Message(telegram.Message):
-    # The API can omit the date; keep unknown times distinct from real timestamps.
-    date: DateTime | None = None  # type: ignore[assignment]
-    message_id: str | int  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
+class Message(TelegramObject):
+    message_id: str | int
+    date: DateTime | None = None
+    timestamp: int | float | None = None
     chat: Chat
     from_user: User | None = Field(None, alias="from")
-    sender_chat: Chat | None = None
     sender_id: str | None = None
-    message_thread_id: str | int | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    reply_to_message: Message | None = None
-    via_bot: User | None = None
-    entities: list[MessageEntity] | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    caption_entities: list[MessageEntity] | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    forward_origin: ForwardOrigin | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    photo: list[MediaFile] | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    video: MediaFile | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    video_note: MediaFile | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    audio: MediaFile | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    voice: MediaFile | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    document: MediaFile | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    animation: MediaFile | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    sticker: MediaFile | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    media_items: list[MediaFile] | None = None
-    reactions: list[ReactionCount] | None = None
-    reply_markup: Any = None
+    text: str | None = None
     content: str | None = None
+    original_content: str | None = None
+    content_type: str | None = None
+    is_edited: bool | None = None
+    is_bot_message: bool | None = None
+    edit_date: int | float | None = None
+    caption: str | None = None
+    entities: list[MessageEntity] | None = None
+    reply_markup: ReplyMarkup | None = None
+    web_app_data: WebAppData | None = None
+    reply_to_message: Message | None = None
+    forward_origin: ForwardOrigin | None = None
+    via_bot: User | None = None
+    message_thread_id: str | int | None = None
     is_mentioned_you: bool | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def mark_topic(cls, value):
-        if isinstance(value, dict) and value.get("message_thread_id") is not None:
-            return {"is_topic_message": True, **value}
-        return value
+    is_system_message: bool | None = None
+    temp_id: str | None = None
+    media_items: list[MediaFile] | None = None
+    photo: list[MediaFile] | None = None
+    video: MediaFile | None = None
+    video_note: MediaFile | None = None
+    audio: MediaFile | None = None
+    voice: MediaFile | None = None
+    document: MediaFile | None = None
+    animation: MediaFile | None = None
+    sticker: MediaFile | None = None
+    reactions: list[ReactionCount] | None = None
 
     def _send(self, method, payload, reply=False):
         from ..methods import METHOD_CLASSES
@@ -137,13 +214,13 @@ class Message(telegram.Message):
             fields.setdefault("reply_to_message_id", self.message_id)
         return METHOD_CLASSES[method](**fields).as_(self.bot)
 
-    def answer(self, text: str, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer(self, text: str, **kwargs):
         return self._send("sendMessage", {"text": text, **kwargs})
 
-    def reply(self, text: str, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def reply(self, text: str, **kwargs):
         return self._send("sendMessage", {"text": text, **kwargs}, reply=True)
 
-    def edit_text(self, text: str, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def edit_text(self, text: str, **kwargs):
         from ..methods import EditMessageText
 
         return EditMessageText(
@@ -157,49 +234,53 @@ class Message(telegram.Message):
             self.bot
         )
 
-    def answer_photo(self, photo, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer_photo(self, photo, **kwargs):
         return self._send("sendPhoto", {"photo": photo, **kwargs}, reply=False)
 
-    def reply_photo(self, photo, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def reply_photo(self, photo, **kwargs):
         return self._send("sendPhoto", {"photo": photo, **kwargs}, reply=True)
 
-    def answer_video(self, video, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer_video(self, video, **kwargs):
         return self._send("sendVideo", {"video": video, **kwargs}, reply=False)
 
-    def reply_video(self, video, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def reply_video(self, video, **kwargs):
         return self._send("sendVideo", {"video": video, **kwargs}, reply=True)
 
-    def answer_audio(self, audio, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer_audio(self, audio, **kwargs):
         return self._send("sendAudio", {"audio": audio, **kwargs}, reply=False)
 
-    def reply_audio(self, audio, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def reply_audio(self, audio, **kwargs):
         return self._send("sendAudio", {"audio": audio, **kwargs}, reply=True)
 
-    def answer_voice(self, voice, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer_voice(self, voice, **kwargs):
         return self._send("sendVoice", {"voice": voice, **kwargs}, reply=False)
 
-    def reply_voice(self, voice, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def reply_voice(self, voice, **kwargs):
         return self._send("sendVoice", {"voice": voice, **kwargs}, reply=True)
 
-    def answer_document(self, document, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer_document(self, document, **kwargs):
         return self._send("sendDocument", {"document": document, **kwargs}, reply=False)
 
-    def reply_document(self, document, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def reply_document(self, document, **kwargs):
         return self._send("sendDocument", {"document": document, **kwargs}, reply=True)
 
-    def answer_animation(self, animation, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer_animation(self, animation, **kwargs):
         return self._send("sendAnimation", {"animation": animation, **kwargs}, reply=False)
 
-    def reply_animation(self, animation, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def reply_animation(self, animation, **kwargs):
         return self._send("sendAnimation", {"animation": animation, **kwargs}, reply=True)
 
 
-class CallbackQuery(telegram.CallbackQuery):
+class CallbackQuery(TelegramObject):
+    id: str
     from_user: User = Field(alias="from")
     message: Message | None = None
-    chat_instance: str | None = None  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
+    inline_message_id: str | None = None
+    chat_instance: str | None = None
+    data: str | None = None
+    game_short_name: str | None = None
 
-    def answer(self, text=None, show_alert=False, **kwargs):  # type: ignore[override]  # RiseOnly schema/shortcuts differ from Telegram.
+    def answer(self, text=None, show_alert=False, **kwargs):
         from ..methods import AnswerCallbackQuery
 
         return AnswerCallbackQuery(
@@ -212,29 +293,57 @@ class ChatMember(TelegramObject):
     status: str
 
 
-class ChatMemberUpdated(telegram.ChatMemberUpdated):
+class ChatMemberUpdated(TelegramObject):
     chat: Chat
     from_user: User = Field(alias="from")
-    old_chat_member: ChatMember  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
-    new_chat_member: ChatMember  # type: ignore[assignment]  # RiseOnly schema/shortcuts differ from Telegram.
+    date: DateTime
+    old_chat_member: ChatMember
+    new_chat_member: ChatMember
 
 
-class Update(telegram.Update):
+class Update(TelegramObject):
+    update_id: int | float
     message: Message | None = None
     edited_message: Message | None = None
     callback_query: CallbackQuery | None = None
     chat_member: ChatMemberUpdated | None = None
     my_chat_member: ChatMemberUpdated | None = None
 
+    @property
+    def event_type(self) -> str:
+        for name in UPDATE_TYPES:
+            if getattr(self, name) is not None:
+                return name
+        raise UpdateTypeLookupError("Update does not contain a supported RiseOnly event.")
 
-class UploadedMedia(TelegramObject):
-    file_id: str
-    file_url: str
-    media_type: str
-    mime_type: str
-    file_size: int
-    width: int | None = None
-    height: int | None = None
+    @property
+    def event(self) -> TelegramObject:
+        return getattr(self, self.event_type)
+
+    def __hash__(self) -> int:
+        return hash((type(self), self.update_id))
+
+
+class BotCommand(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    command: str
+    description: str
+
+
+class WebhookInfo(TelegramObject):
+    url: str
+    has_custom_certificate: bool
+    pending_update_count: int | float
+    last_error_date: int | float | None = None
+    last_error_message: str | None = None
+    max_connections: int | float | None = None
+    allowed_updates: list[UpdateType] | None = None
+    enabled: bool | None = None
+
+
+class SetWebhookResult(TelegramObject):
+    url: str
+    enabled: bool
 
 
 class BotName(TelegramObject):
@@ -245,25 +354,89 @@ class BotDescription(TelegramObject):
     description: str
 
 
-class SetWebhookResult(TelegramObject):
+class UploadedMedia(TelegramObject):
+    file_id: str
+    file_url: str
+    media_type: str
+    mime_type: str
+    file_size: int | float
+    width: int | float | None = None
+    height: int | float | None = None
+
+
+class MediaReference(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    file_id: str | None = None
+    url: str | None = None
+    file_name: str | None = None
+    mime_type: str | None = None
+    thumbnail_url: str | None = None
+    duration: int | float | None = None
+    width: int | float | None = None
+    height: int | float | None = None
+
+
+class ProfilePhotoReference(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
     url: str
-    enabled: bool
 
 
-class WebhookInfo(TelegramObject):
-    url: str
-    has_custom_certificate: bool = False
-    pending_update_count: int = 0
-    last_error_date: int | None = None
-    last_error_message: str | None = None
-    max_connections: int | None = None
-    allowed_updates: list[str] | None = None
-    enabled: bool | None = None
+KeyboardButton = ReplyKeyboardButton
+ReplyMarkup = InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply
 
 
-class ErrorEvent(telegram.ErrorEvent):
+class BotCommandScopeDefault(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    type: Literal["default"] = "default"
+
+
+class BotCommandScopeAllPrivateChats(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    type: Literal["all_private_chats"] = "all_private_chats"
+
+
+class BotCommandScopeAllGroupChats(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    type: Literal["all_group_chats"] = "all_group_chats"
+
+
+class BotCommandScopeChat(TelegramObject):
+    model_config = ConfigDict(extra="forbid")
+    type: Literal["chat"] = "chat"
+    chat_id: str | int
+
+
+class ErrorEvent(TelegramObject):
     update: Update
+    exception: Exception
 
 
-Message.model_rebuild()
-Update.model_rebuild()
+for _model in (
+    User,
+    Chat,
+    MediaVariant,
+    MediaFile,
+    MessageEntity,
+    WebAppInfo,
+    InlineKeyboardButton,
+    ReplyKeyboardButton,
+    InlineKeyboardMarkup,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
+    ForceReply,
+    WebAppData,
+    ForwardOrigin,
+    ReactionCount,
+    Message,
+    CallbackQuery,
+    ChatMember,
+    ChatMemberUpdated,
+    Update,
+    BotCommand,
+    WebhookInfo,
+    SetWebhookResult,
+    BotName,
+    BotDescription,
+    UploadedMedia,
+):
+    _model.model_rebuild()

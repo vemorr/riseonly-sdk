@@ -536,6 +536,8 @@ class Dispatcher(Router):
         _timeout: float = 55,
         **kwargs: Any,
     ) -> TelegramMethod[TelegramType] | None:
+        from riseonly.types import Update
+
         ctx = contextvars.copy_context()
         loop = asyncio.get_running_loop()
         waiter = loop.create_future()

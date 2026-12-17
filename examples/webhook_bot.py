@@ -1,6 +1,6 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
-"""Community-driven RiseOnly SDK by vemorr. RiseOnly/Telegram: @vemorr.
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
+"""Community-driven RiseOnly SDK by vemorr. RiseOnly: @vemorr.
 Portfolio: https://vemorr.dev. Set RISEONLY_BOT_TOKEN, RISEONLY_WEBHOOK_SECRET,
 RISEONLY_WEBHOOK_URL (public HTTPS URL ending in /hook), optional PORT.
 """

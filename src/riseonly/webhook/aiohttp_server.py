@@ -1,5 +1,5 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Asynchronous aiohttp webhook integration for vemorr's community SDK."""
 
 import asyncio

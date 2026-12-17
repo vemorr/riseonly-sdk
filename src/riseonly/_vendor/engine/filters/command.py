@@ -61,6 +61,8 @@ class Command(Filter):
         """
         if commands is None:
             commands = []
+        from riseonly.types import BotCommand
+
         if isinstance(commands, (str, re.Pattern, BotCommand)):
             commands = [commands]
 
@@ -108,6 +110,8 @@ class Command(Filter):
         commands.append(self)
 
     async def __call__(self, message: Message, bot: Bot) -> bool | dict[str, Any]:
+        from riseonly.types import Message
+
         if not isinstance(message, Message):
             return False
 

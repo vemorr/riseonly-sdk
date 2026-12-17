@@ -1,7 +1,7 @@
 # Участие в разработке
 
 Это **community-driven библиотека для работы с RiseOnly Bot API, созданная vemorr**.
-Контакты: RiseOnly **@vemorr**, Telegram [@vemorr](https://t.me/vemorr), [портфолио](https://vemorr.dev).
+Контакты: RiseOnly **@vemorr**, [портфолио](https://vemorr.dev).
 
 Для разработки используйте Python 3.11+ и Node.js 18+:
 

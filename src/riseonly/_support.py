@@ -1,5 +1,5 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Shared Python adapters; no wire-field rewriting."""
 
 import inspect

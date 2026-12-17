@@ -193,6 +193,8 @@ class CallbackQueryFilter(Filter):
         )
 
     async def __call__(self, query: CallbackQuery) -> Literal[False] | dict[str, Any]:
+        from riseonly.types import CallbackQuery
+
         if not isinstance(query, CallbackQuery) or not query.data:
             return False
         try:

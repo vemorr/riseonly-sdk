@@ -778,6 +778,8 @@ class SceneRegistry:
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
+        from riseonly.types import Update
+
         assert isinstance(event, Update), "Event must be an Update instance"
         state = data.get("state")
         if state is None:
@@ -987,33 +989,9 @@ class OnMarker:
 
     message = ObserverMarker("message")
     edited_message = ObserverMarker("edited_message")
-    channel_post = ObserverMarker("channel_post")
-    edited_channel_post = ObserverMarker("edited_channel_post")
-    inline_query = ObserverMarker("inline_query")
-    chosen_inline_result = ObserverMarker("chosen_inline_result")
     callback_query = ObserverMarker("callback_query")
-    shipping_query = ObserverMarker("shipping_query")
-    pre_checkout_query = ObserverMarker("pre_checkout_query")
-    poll = ObserverMarker("poll")
-    poll_answer = ObserverMarker("poll_answer")
     my_chat_member = ObserverMarker("my_chat_member")
     chat_member = ObserverMarker("chat_member")
-    chat_join_request = ObserverMarker("chat_join_request")
-    message_reaction = ObserverMarker("message_reaction")
-    message_reaction_count = ObserverMarker("message_reaction_count")
-    chat_boost = ObserverMarker("chat_boost")
-    removed_chat_boost = ObserverMarker("removed_chat_boost")
-    deleted_business_messages = ObserverMarker("deleted_business_messages")
-    business_connection = ObserverMarker("business_connection")
-    edited_business_message = ObserverMarker("edited_business_message")
-    business_message = ObserverMarker("business_message")
-    purchased_paid_media = ObserverMarker("purchased_paid_media")
-    managed_bot = ObserverMarker("managed_bot")
-    guest_message = ObserverMarker("guest_message")
-    subscription = ObserverMarker("subscription")
-    stopped_message_generation = ObserverMarker("stopped_message_generation")
-    widget_query = ObserverMarker("widget_query")
-    shared_widget_query = ObserverMarker("shared_widget_query")
 
 
 on = OnMarker()

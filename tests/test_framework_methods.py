@@ -22,7 +22,7 @@ async def test_modern_method_wire_contract(method):
         "getMyDescription": {"description": "D"},
         "getMyCommands": [],
         "getUpdates": [],
-        "getWebhookInfo": {"url": ""},
+        "getWebhookInfo": {"url": "", "has_custom_certificate": False, "pending_update_count": 0},
         "setWebhook": {"url": "https://bot.test/hook", "enabled": True},
         "uploadMedia": {
             "file_id": "f",
@@ -61,7 +61,8 @@ async def test_modern_method_wire_contract(method):
         "sendVoice",
         "sendAnimation",
     ):
-        options = {**args[1], method[4:].lower(): args[0]}
+        media = {key: value for key, value in args[0].items() if key not in {"ignored", "nested"}}
+        options = {**args[1], method[4:].lower(): media}
     else:
         options = dict(args[0]) if args else {}
     async with Bot("t", fetch=fetch) as bot:

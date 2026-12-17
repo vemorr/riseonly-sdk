@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "riseonly-sdk"
-version = "1.0.1"
+version = "1.0.2"
 description = "Community-driven Python library for the RiseOnly Bot API, created by vemorr"
 authors = [{name = "vemorr"}]
 maintainers = [{name = "vemorr"}]
@@ -14,7 +14,7 @@ license = "MIT"
 license-files = ["LICENSE", "AUTHORS.md"]
 dependencies = [
     "aiofiles>=23.2.1,<26", "aiohttp>=3.9,<3.15", "certifi>=2023.7.22",
-    "magic-filter>=1.0.12,<1.1", "pydantic>=2.8,<2.15",
+    "magic-filter>=1.0.22,<1.1", "pydantic>=2.8,<2.15",
     "typing-extensions>=4.12.1,<=5", "pyuca>=1.2,<2",
 ]
 
@@ -22,7 +22,6 @@ dependencies = [
 Repository = "https://github.com/vemorr/riseonly-sdk"
 Issues = "https://github.com/vemorr/riseonly-sdk/issues"
 Portfolio = "https://vemorr.dev"
-Telegram = "https://t.me/vemorr"
 
 [project.optional-dependencies]
 redis = ["redis[hiredis]>=6.2,<8"]

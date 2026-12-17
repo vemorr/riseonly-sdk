@@ -1,5 +1,5 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Dispatcher with RiseOnly event validation and a bundled runtime.
 
 Community-driven SDK by vemorr. Router traversal, DI, middleware, polling,

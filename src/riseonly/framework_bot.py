@@ -1,9 +1,9 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Asynchronous Bot backed exclusively by the RiseOnly API.
 
 Community-driven SDK created and maintained by vemorr: https://vemorr.dev
-RiseOnly: @vemorr. Telegram: @vemorr.
+RiseOnly: @vemorr.
 """
 
 from __future__ import annotations
@@ -15,11 +15,11 @@ from typing import Any, cast
 
 from pydantic import BaseModel, TypeAdapter
 
-from riseonly._vendor.engine.client.default import Default, DefaultBotProperties
 from riseonly._vendor.engine.client.session.middlewares.manager import RequestMiddlewareManager
 from riseonly._vendor.engine.methods import TelegramMethod
 
 from .client import ApiClient
+from .client.default import Default, DefaultBotProperties
 from .constants import SUPPORTED_METHODS
 from .methods import METHOD_CLASSES
 from .types import (
@@ -168,32 +168,30 @@ class Bot:
                     request[camel] = payload.pop(snake)
             if "signal" in payload:
                 request["signal"] = payload.pop("signal")
-            if "reply_parameters" in payload:
-                reply = payload.pop("reply_parameters")
-                unsupported = set(reply) - {"message_id", "chat_id"}
-                if unsupported or reply.get("chat_id", payload.get("chat_id")) != payload.get(
-                    "chat_id"
-                ):
-                    raise ValueError(
-                        "RiseOnly supports reply_parameters.message_id in the same chat only"
-                    )
-                payload.setdefault("reply_to_message_id", reply["message_id"])
             if "scope" in payload and isinstance(payload["scope"], dict):
                 scope = payload["scope"]
-                kind = scope["type"]
-                if kind == "chat":
-                    payload["scope"] = serializeCommandScope(
-                        {**scope, "chat_id": str(scope.get("chat_id", ""))}
-                    )
-                else:
-                    payload["scope"] = f"{kind}:{scope['chat_id']}" if "chat_id" in scope else kind
+                payload["scope"] = serializeCommandScope(
+                    {**scope, "chat_id": str(scope["chat_id"])} if "chat_id" in scope else scope
+                )
             if name in {"sendMessage", "editMessageText"}:
                 if (
                     "parse_mode" not in method.model_fields_set
                     and self.default.parse_mode is not None
                 ):
                     payload.setdefault("parse_mode", self.default.parse_mode)
-            if name.startswith("send") and self.default.disable_notification is not None:
+            if (
+                name
+                in {
+                    "sendMessage",
+                    "sendPhoto",
+                    "sendVideo",
+                    "sendDocument",
+                    "sendAudio",
+                    "sendVoice",
+                    "sendAnimation",
+                }
+                and self.default.disable_notification is not None
+            ):
                 payload.setdefault("disable_notification", self.default.disable_notification)
             media_fields = {
                 "sendPhoto": "photo",

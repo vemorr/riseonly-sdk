@@ -1,5 +1,14 @@
-# Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
-"""Community-driven RiseOnly SDK by vemorr; native engine.client.default exports."""
+"""Default values for supported RiseOnly request parameters."""
 
-from riseonly._vendor.engine.client.default import *  # noqa: F403
+from dataclasses import dataclass
+
+from riseonly._vendor.engine.client.default import Default
+
+
+@dataclass
+class DefaultBotProperties:
+    parse_mode: str | None = None
+    disable_notification: bool | None = None
+
+
+__all__ = ["Default", "DefaultBotProperties"]

@@ -1,5 +1,5 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Wire constants for the RiseOnly Bot API."""
 
 DEFAULT_API_BASE = "https://api.riseonly.net"

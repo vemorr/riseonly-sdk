@@ -23,7 +23,7 @@ from riseonly.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
 from riseonly.fsm.storage.redis import RedisStorage
 from riseonly.fsm.strategy import FSMStrategy
 from riseonly.methods import SendMessage
-from riseonly.types import Message, ReplyParameters, Update
+from riseonly.types import Message, Update
 from riseonly.utils.keyboard import InlineKeyboardBuilder
 from riseonly.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 
@@ -280,13 +280,13 @@ async def test_callback_data_keyboard_shortcuts_and_error_handlers(transport):
     await dp.fsm.close()
 
 
-async def test_awaitable_requests_string_reply_parameters_and_validation(transport):
+async def test_awaitable_requests_string_reply_id_and_validation(transport):
     fetch, calls = transport
     async with Bot("token", fetch=fetch) as bot:
         message = await bot(SendMessage(chat_id="c", text="text"))
         assert isinstance(message, Message) and message.bot is bot
         await bot.send_message(
-            "c", "reply", reply_parameters=ReplyParameters(message_id="m-string")
+            "c", "reply", reply_to_message_id="m-string"
         )
         await message.edit_text("edited")
         await message.delete()
@@ -511,11 +511,11 @@ async def test_native_feed_webhook_update_and_rebinding(transport):
     await dp.fsm.close()
 
 
-async def test_membership_filter_and_sender_chat_fsm(transport):
+async def test_membership_filter_and_user_fsm(transport):
     from riseonly.filters import JOIN_TRANSITION, ChatMemberUpdatedFilter
 
     fetch, _ = transport
-    dp = Dispatcher(fsm_key_on_sender_chat=True)
+    dp = Dispatcher()
     seen = []
 
     @dp.my_chat_member(ChatMemberUpdatedFilter(JOIN_TRANSITION))
@@ -542,9 +542,8 @@ async def test_membership_filter_and_sender_chat_fsm(transport):
             },
         )
         raw = raw_update()
-        raw["message"]["sender_chat"] = {"id": "sender-chat", "type": "channel"}
         await dp.feed_raw_update(bot, raw)
-        ctx = dp.fsm.get_context(bot=bot, chat_id="chat-a", user_id="sender-chat")
+        ctx = dp.fsm.get_context(bot=bot, chat_id="chat-a", user_id="user-a")
         assert await ctx.get_state() == "anonymous"
     assert seen == ["group"]
     await dp.fsm.close()

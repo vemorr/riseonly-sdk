@@ -6,10 +6,9 @@
 
 - Автор и maintainer: **vemorr**.
 - RiseOnly: **@vemorr**.
-- Telegram: **[@vemorr](https://t.me/vemorr)**.
 - Портфолио: **[vemorr.dev](https://vemorr.dev)**.
 
-Версия SDK: **1.0.1**. Python **3.11–3.15**.
+Версия SDK: **1.0.2**. Python **3.11–3.15**.
 Код маршрутизации, middleware и FSM включён в библиотеку.
 
 ## Установка
@@ -39,7 +38,7 @@ python -m pip install '.[mongo]'
 Из собранного wheel:
 
 ```bash
-python -m pip install dist/riseonly_sdk-1.0.1-py3-none-any.whl
+python -m pip install dist/riseonly_sdk-1.0.2-py3-none-any.whl
 ```
 
 Имя дистрибутива — `riseonly-sdk`; импорт — `riseonly`.
@@ -277,19 +276,17 @@ async def chosen(query, callback_data: Choice):
 ```python
 from riseonly.client.default import DefaultBotProperties
 from riseonly.methods import SendMessage
-from riseonly.types import ReplyParameters
 
 bot = Bot("TOKEN", default=DefaultBotProperties(parse_mode="HTML"))
 await bot(SendMessage(chat_id="chat-id", text="<b>Hello</b>"))
-await bot.send_message("chat-id", "Reply", reply_parameters=ReplyParameters(message_id="message-id"))
+await bot.send_message("chat-id", "Reply", reply_to_message_id="message-id")
 await bot.send_photo("chat-id", "https://example.com/image.jpg")
 ```
 
-`ReplyParameters.message_id` переводится в RiseOnly `reply_to_message_id`.
-Ссылка на сообщение другого чата и Telegram-only поля reply_parameters не поддерживаются.
+Для ответа используется параметр `reply_to_message_id`.
 `DefaultBotProperties` применяет поддерживаемые RiseOnly параметры `parse_mode`
-и `disable_notification`; дополнительные Telegram-возможности не создают новых API RiseOnly.
-Медиа загружается по URL или передаётся по `file_id`; Telegram multipart `InputFile`
+и `disable_notification`.
+Медиа загружается по URL или передаётся по `file_id`; multipart `InputFile`
 не заменяет протокол RiseOnly `uploadMedia(url, media_type)`.
 
 Все 28 поддерживаемых методов RiseOnly Bot API доступны в `Bot` в snake_case, с порядком аргументов
@@ -318,7 +315,7 @@ web.run_app(app, host="127.0.0.1", port=3000)
 Публичный URL отдельно регистрируется через `await bot.set_webhook(url=..., secret_token=...)`.
 Заголовок проверки — **`x-riseonly-bot-api-secret-token`**.
 Возвращённый обработчиком API-метод отправляется в RiseOnly обычным запросом,
-после чего сервер отвечает `{"ok": true}`: Telegram webhook multipart здесь не используется.
+после чего сервер отвечает `{"ok": true}`.
 `handle_in_background=True` отвечает сразу и обрабатывает update в фоновой задаче;
 shutdown дожидается этих задач и закрывает клиента. `False` возвращает успешный ответ
 после выполнения обработчика. Лимит тела задаётся `Application(client_max_size=...)`.
@@ -355,4 +352,4 @@ Router/middleware/DI, FSM в памяти и на fakeredis, Scenes и shutdown 
 и обращения к живому RiseOnly API не выполнялись.
 
 Community-driven SDK создан **vemorr**. Связь: RiseOnly **@vemorr** ·
-Telegram **[@vemorr](https://t.me/vemorr)** · **[vemorr.dev](https://vemorr.dev)**.
+**[vemorr.dev](https://vemorr.dev)**.

@@ -1,5 +1,5 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Asynchronous Bot API client, preserving the original method names and payloads."""
 
 from __future__ import annotations

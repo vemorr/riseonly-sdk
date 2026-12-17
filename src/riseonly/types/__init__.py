@@ -1,24 +1,6 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Asynchronous models for the community-driven RiseOnly SDK by vemorr."""
-
-from riseonly._vendor.engine.types import (
-    BotCommand,
-    BotCommandScopeAllChatAdministrators,
-    BotCommandScopeAllGroupChats,
-    BotCommandScopeAllPrivateChats,
-    BotCommandScopeChat,
-    BotCommandScopeChatAdministrators,
-    BotCommandScopeDefault,
-    ForceReply,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    KeyboardButton,
-    ReplyKeyboardMarkup,
-    ReplyKeyboardRemove,
-    WebAppData,
-    WebAppInfo,
-)
 
 from ..wire_types import (
     AnswerCallbackQueryOptions,
@@ -51,13 +33,11 @@ from ..wire_types import (
     GetUpdatesOptions,
     InitDataFields,
     MediaInput,
-    MediaReference,
     MessageHandler,
     ParsedCommand,
     PollingErrorHandler,
     PollingOptions,
     ProfilePhotoInput,
-    ReplyMarkup,
     RequestOptions,
     SendChatActionOptions,
     SendMediaOptions,
@@ -76,6 +56,11 @@ from ..wire_types import (
     WebhookServerOptions,
 )
 from .models import (
+    BotCommand,
+    BotCommandScopeAllGroupChats,
+    BotCommandScopeAllPrivateChats,
+    BotCommandScopeChat,
+    BotCommandScopeDefault,
     BotDescription,
     BotName,
     CallbackQuery,
@@ -83,17 +68,26 @@ from .models import (
     ChatMember,
     ChatMemberUpdated,
     ErrorEvent,
+    ForceReply,
     ForwardOrigin,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
     MediaFile,
+    MediaReference,
     MediaVariant,
     Message,
     MessageEntity,
     ReactionCount,
-    ReplyParameters,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
+    ReplyMarkup,
     SetWebhookResult,
     Update,
     UploadedMedia,
     User,
+    WebAppData,
+    WebAppInfo,
     WebhookInfo,
 )
 
@@ -102,9 +96,7 @@ __all__ = [
     "BotCommandScopeDefault",
     "BotCommandScopeAllPrivateChats",
     "BotCommandScopeAllGroupChats",
-    "BotCommandScopeAllChatAdministrators",
     "BotCommandScopeChat",
-    "BotCommandScopeChatAdministrators",
     "AnswerCallbackQueryOptions",
     "ApiEnvelope",
     "ApiErrorResponse",
@@ -186,5 +178,4 @@ __all__ = [
     "InitDataFields",
     "KeyboardButton",
     "ErrorEvent",
-    "ReplyParameters",
 ]

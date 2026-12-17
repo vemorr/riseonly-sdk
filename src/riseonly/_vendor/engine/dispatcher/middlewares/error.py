@@ -23,6 +23,8 @@ class ErrorsMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
+        from riseonly.types import ErrorEvent
+
         try:
             return await handler(event, data)
         except (SkipHandler, CancelHandler):  # pragma: no cover

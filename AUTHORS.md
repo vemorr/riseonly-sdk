@@ -4,7 +4,6 @@
 
 - Автор и maintainer библиотеки RiseOnly Bot API: **vemorr**.
 - RiseOnly: **@vemorr**.
-- Telegram: **[@vemorr](https://t.me/vemorr)**.
 - Портфолио: **[vemorr.dev](https://vemorr.dev)**.
 
 Это независимая библиотека сообщества для работы с RiseOnly Bot API.

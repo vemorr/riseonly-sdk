@@ -1,5 +1,5 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Awaitable RiseOnly API methods, using the built-in request protocol.
 
 Community-driven SDK by vemorr. These methods always use the RiseOnly transport.
@@ -7,20 +7,45 @@ Community-driven SDK by vemorr. These methods always use the RiseOnly transport.
 
 from typing import Any, ClassVar
 
+from pydantic import ConfigDict
+
 from riseonly._vendor.engine.client.default import Default
 from riseonly._vendor.engine.methods import TelegramMethod
-from riseonly._vendor.engine.types import (
+
+from ..transport import AbortSignal
+from ..types import (
     BotCommand,
     ForceReply,
     InlineKeyboardMarkup,
+    MediaReference,
     ReplyKeyboardMarkup,
     ReplyKeyboardRemove,
 )
+from ..types.models import (
+    BotCommandScopeAllGroupChats,
+    BotCommandScopeAllPrivateChats,
+    BotCommandScopeChat,
+    BotCommandScopeDefault,
+    ProfilePhotoReference,
+)
 
-from ..types.models import ReplyParameters
+CommandScope = (
+    str
+    | BotCommandScopeDefault
+    | BotCommandScopeAllPrivateChats
+    | BotCommandScopeAllGroupChats
+    | BotCommandScopeChat
+)
 
 
 class RiseonlyMethod(TelegramMethod[Any]):
+    model_config = ConfigDict(extra="forbid")
+    requestId: str | None = None
+    request_id: str | None = None
+    signal: AbortSignal | None = None
+    timeoutMs: int | float | None = None
+    timeout_ms: int | float | None = None
+    request_timeout: int | float | None = None
     __returning__: ClassVar[Any] = Any
     __api_method__: ClassVar[str] = ""
 
@@ -45,7 +70,6 @@ class SendMessage(RiseonlyMethod):
     disable_notification: bool | None = None
     reply_to_message_id: str | int | None = None
     message_thread_id: str | int | None = None
-    reply_parameters: ReplyParameters | None = None
     reply_markup: (
         InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
     ) = None
@@ -54,12 +78,11 @@ class SendMessage(RiseonlyMethod):
 class SendPhoto(RiseonlyMethod):
     __api_method__ = "sendPhoto"
     chat_id: str | int
-    photo: str | dict[str, Any]
+    photo: str | MediaReference
     caption: str | None = None
     disable_notification: bool | None = None
     reply_to_message_id: str | int | None = None
     message_thread_id: str | int | None = None
-    reply_parameters: ReplyParameters | None = None
     reply_markup: (
         InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
     ) = None
@@ -68,12 +91,11 @@ class SendPhoto(RiseonlyMethod):
 class SendVideo(RiseonlyMethod):
     __api_method__ = "sendVideo"
     chat_id: str | int
-    video: str | dict[str, Any]
+    video: str | MediaReference
     caption: str | None = None
     disable_notification: bool | None = None
     reply_to_message_id: str | int | None = None
     message_thread_id: str | int | None = None
-    reply_parameters: ReplyParameters | None = None
     reply_markup: (
         InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
     ) = None
@@ -82,12 +104,11 @@ class SendVideo(RiseonlyMethod):
 class SendDocument(RiseonlyMethod):
     __api_method__ = "sendDocument"
     chat_id: str | int
-    document: str | dict[str, Any]
+    document: str | MediaReference
     caption: str | None = None
     disable_notification: bool | None = None
     reply_to_message_id: str | int | None = None
     message_thread_id: str | int | None = None
-    reply_parameters: ReplyParameters | None = None
     reply_markup: (
         InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
     ) = None
@@ -96,12 +117,11 @@ class SendDocument(RiseonlyMethod):
 class SendAudio(RiseonlyMethod):
     __api_method__ = "sendAudio"
     chat_id: str | int
-    audio: str | dict[str, Any]
+    audio: str | MediaReference
     caption: str | None = None
     disable_notification: bool | None = None
     reply_to_message_id: str | int | None = None
     message_thread_id: str | int | None = None
-    reply_parameters: ReplyParameters | None = None
     reply_markup: (
         InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
     ) = None
@@ -110,12 +130,11 @@ class SendAudio(RiseonlyMethod):
 class SendVoice(RiseonlyMethod):
     __api_method__ = "sendVoice"
     chat_id: str | int
-    voice: str | dict[str, Any]
+    voice: str | MediaReference
     caption: str | None = None
     disable_notification: bool | None = None
     reply_to_message_id: str | int | None = None
     message_thread_id: str | int | None = None
-    reply_parameters: ReplyParameters | None = None
     reply_markup: (
         InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
     ) = None
@@ -124,12 +143,11 @@ class SendVoice(RiseonlyMethod):
 class SendAnimation(RiseonlyMethod):
     __api_method__ = "sendAnimation"
     chat_id: str | int
-    animation: str | dict[str, Any]
+    animation: str | MediaReference
     caption: str | None = None
     disable_notification: bool | None = None
     reply_to_message_id: str | int | None = None
     message_thread_id: str | int | None = None
-    reply_parameters: ReplyParameters | None = None
     reply_markup: (
         InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
     ) = None
@@ -148,7 +166,9 @@ class EditMessageText(RiseonlyMethod):
     message_id: str | int | None = None
     inline_message_id: str | None = None
     parse_mode: str | Default | None = Default("parse_mode")
-    reply_markup: InlineKeyboardMarkup | None = None
+    reply_markup: (
+        InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None
+    ) = None
 
 
 class DeleteMessage(RiseonlyMethod):
@@ -193,19 +213,19 @@ class GetWebhookInfo(RiseonlyMethod):
 class SetMyCommands(RiseonlyMethod):
     __api_method__ = "setMyCommands"
     commands: list[BotCommand]
-    scope: Any = None
+    scope: CommandScope | None = None
     language_code: str | None = None
 
 
 class GetMyCommands(RiseonlyMethod):
     __api_method__ = "getMyCommands"
-    scope: Any = None
+    scope: CommandScope | None = None
     language_code: str | None = None
 
 
 class DeleteMyCommands(RiseonlyMethod):
     __api_method__ = "deleteMyCommands"
-    scope: Any = None
+    scope: CommandScope | None = None
     language_code: str | None = None
 
 
@@ -229,7 +249,7 @@ class GetMyDescription(RiseonlyMethod):
 
 class SetMyProfilePhoto(RiseonlyMethod):
     __api_method__ = "setMyProfilePhoto"
-    photo: str | dict[str, str]
+    photo: str | ProfilePhotoReference
 
 
 class RemoveMyProfilePhoto(RiseonlyMethod):

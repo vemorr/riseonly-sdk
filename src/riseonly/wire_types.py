@@ -1,5 +1,5 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """TypedDict wire models for the RiseOnly Bot API.
 
 Values remain ordinary dictionaries, including the wire key ``from``.

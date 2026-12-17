@@ -1,8 +1,8 @@
 # Community-driven RiseOnly SDK created by vemorr.
-# RiseOnly: @vemorr | Telegram: @vemorr | Portfolio: https://vemorr.dev
+# RiseOnly: @vemorr | Portfolio: https://vemorr.dev
 """Community-driven Python library for the RiseOnly Bot API, created by vemorr (https://vemorr.dev).
 
-RiseOnly: @vemorr. Telegram: @vemorr. Built-in routing and FSM.
+RiseOnly: @vemorr. Built-in routing and FSM.
 """
 
 from riseonly._vendor.engine import BaseMiddleware, F
@@ -37,7 +37,7 @@ from .utils import __all__ as _utils_all
 from .webhook import *  # noqa: F403
 from .webhook import __all__ as _webhook_all
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 __author__ = "vemorr"
 __maintainer__ = "vemorr"
 __all__ = (
