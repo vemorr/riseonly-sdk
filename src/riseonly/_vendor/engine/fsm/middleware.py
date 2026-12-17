@@ -1,7 +1,7 @@
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
-from riseonly._vendor.engine import Bot
+from riseonly.framework_bot import Bot
 from riseonly._vendor.engine.dispatcher.middlewares.base import BaseMiddleware
 from riseonly._vendor.engine.dispatcher.middlewares.user_context import EVENT_CONTEXT_KEY, EventContext
 from riseonly._vendor.engine.enums import ChatType

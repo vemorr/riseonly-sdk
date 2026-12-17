@@ -30,7 +30,7 @@ from .middlewares.user_context import UserContextMiddleware
 from .router import Router
 
 if TYPE_CHECKING:
-    from riseonly._vendor.engine.client.bot import Bot
+    from riseonly.framework_bot import Bot
     from riseonly._vendor.engine.methods.base import TelegramType
 
 DEFAULT_BACKOFF_CONFIG = BackoffConfig(min_delay=1.0, max_delay=5.0, factor=1.3, jitter=0.1)

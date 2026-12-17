@@ -45,7 +45,7 @@ jobs:
       - run: python -m pip install -e '.[dev,redis]' twine
       - run: python -m pytest -q
       - run: python -m ruff check src tests scripts examples
-      - run: python -m mypy src/riseonly examples
+      - run: python -m mypy src/riseonly examples tests/typing/public_api.py
       - run: python -m build
       - run: python -m twine check --strict dist/*
       - uses: actions/upload-artifact@v4

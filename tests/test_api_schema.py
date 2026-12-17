@@ -41,7 +41,7 @@ def test_request_fields_match_wire_options(name):
     if name == "getStartLink":
         declared.add("start_param")
     assert set(METHOD_CLASSES[name].model_fields) - set(RiseonlyMethod.model_fields) == declared
-    with pytest.raises(ValidationError):
+    with pytest.raises(TypeError):
         METHOD_CLASSES[name](unsupported_api_parameter=True)
 
 
@@ -53,7 +53,7 @@ def test_router_and_message_do_not_expose_unsupported_api():
     assert not hasattr(types, "ReplyParameters")
     with pytest.raises(ValidationError):
         types.InlineKeyboardButton(text="Pay", pay=True)
-    with pytest.raises(ValidationError):
+    with pytest.raises(TypeError):
         SendMessage(chat_id="c", text="x", reply_parameters={"message_id": "m"})
 
 
@@ -81,7 +81,7 @@ async def test_unknown_request_and_media_fields_never_reach_transport():
         return Response.json({"ok": True, "result": True})
 
     async with Bot("token", fetch=fetch) as bot:
-        with pytest.raises(ValidationError):
+        with pytest.raises(TypeError):
             await bot.send_message("c", "x", protect_content=True)
         with pytest.raises(ValidationError):
             await bot.send_photo("c", {"url": "https://example.com/image", "unknown": "x"})

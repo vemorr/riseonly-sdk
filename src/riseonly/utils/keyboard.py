@@ -247,7 +247,10 @@ class KeyboardBuilder(ABC, Generic[ButtonType]):
         button = self._button_type(**kwargs)
         return self.add(button)
 
-    def as_markup(self, **kwargs: Any) -> InlineKeyboardMarkup | ReplyKeyboardMarkup:
+    def as_markup(self) -> InlineKeyboardMarkup | ReplyKeyboardMarkup:
+        return self._as_markup()
+
+    def _as_markup(self, **kwargs: Any) -> InlineKeyboardMarkup | ReplyKeyboardMarkup:
         # Explicitly passed options take precedence over the ones kept by from_markup()
         kwargs = {
             **self._markup_options,
@@ -307,7 +310,6 @@ class InlineKeyboardBuilder(KeyboardBuilder[InlineKeyboardButton]):
         url: str | None = None,
         callback_data: str | CallbackData | None = None,
         web_app: WebAppInfo | None = None,
-        **kwargs: Any,
     ) -> InlineKeyboardBuilder:
         return cast(
             InlineKeyboardBuilder,
@@ -316,18 +318,16 @@ class InlineKeyboardBuilder(KeyboardBuilder[InlineKeyboardButton]):
                 url=url,
                 callback_data=callback_data,
                 web_app=web_app,
-                **kwargs,
             ),
         )
 
     def as_markup(
         self,
-        **kwargs: Any,
     ) -> InlineKeyboardMarkup:
         """Construct an InlineKeyboardMarkup"""
         return cast(
             InlineKeyboardMarkup,
-            super().as_markup(**kwargs),
+            super()._as_markup(),
         )
 
     def __init__(self, markup: list[list[InlineKeyboardButton]] | None = None) -> None:
@@ -378,7 +378,6 @@ class ReplyKeyboardBuilder(KeyboardBuilder[KeyboardButton]):
         request_contact: bool | None = None,
         request_location: bool | None = None,
         web_app: WebAppInfo | None = None,
-        **kwargs: Any,
     ) -> ReplyKeyboardBuilder:
         return cast(
             ReplyKeyboardBuilder,
@@ -387,7 +386,6 @@ class ReplyKeyboardBuilder(KeyboardBuilder[KeyboardButton]):
                 request_contact=request_contact,
                 request_location=request_location,
                 web_app=web_app,
-                **kwargs,
             ),
         )
 
@@ -397,16 +395,14 @@ class ReplyKeyboardBuilder(KeyboardBuilder[KeyboardButton]):
         resize_keyboard: bool | None = None,
         one_time_keyboard: bool | None = None,
         selective: bool | None = None,
-        **kwargs: Any,
     ) -> ReplyKeyboardMarkup:
         """Construct a ReplyKeyboardMarkup"""
         return cast(
             ReplyKeyboardMarkup,
-            super().as_markup(
+            super()._as_markup(
                 resize_keyboard=resize_keyboard,
                 one_time_keyboard=one_time_keyboard,
                 selective=selective,
-                **kwargs,
             ),
         )
 

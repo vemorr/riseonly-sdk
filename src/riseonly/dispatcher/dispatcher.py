@@ -6,11 +6,10 @@ Community-driven SDK by vemorr. Router traversal, DI, middleware, polling,
 shutdown, FSM and Scenes are provided by the bundled runtime.
 """
 
-from typing import Any, cast
+from typing import Any
 
 from pydantic import ValidationError
 
-from riseonly._vendor.engine import Bot as EngineBot
 from riseonly._vendor.engine import Dispatcher as EngineDispatcher
 from riseonly._vendor.engine.methods import TelegramMethod
 
@@ -27,7 +26,7 @@ class Dispatcher(EngineDispatcher):
                 else update
             )
             update = Update.model_validate(raw, context={"bot": bot})
-        return await super().feed_update(cast(EngineBot, bot), update, **kwargs)
+        return await super().feed_update(bot, update, **kwargs)
 
     async def _validate_update(self, bot: Any, update: Any, **kwargs: Any):
         try:

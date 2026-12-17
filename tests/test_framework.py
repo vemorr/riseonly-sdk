@@ -294,7 +294,7 @@ async def test_awaitable_requests_string_reply_id_and_validation(transport):
     assert calls[1][1]["reply_to_message_id"] == "m-string"
     assert calls[2][1]["message_id"] == "m-1"
     assert calls[-1][1]["photo"] == "https://cdn.test/image.jpg"
-    with pytest.raises(ValidationError):
+    with pytest.raises(TypeError):
         SendMessage(chat_id="c")
 
 

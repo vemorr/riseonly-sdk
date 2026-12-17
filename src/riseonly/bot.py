@@ -10,14 +10,22 @@ import random
 from typing import Any, Callable, cast
 
 from aiohttp import web
+from typing_extensions import Unpack
 
 from ._support import UNSET, invoke, loads, positive, sdk_options
 from .client import ApiClient
+from .client._typing import BotOptionsKeywords
 from .errors import RiseonlyAbortError, RiseonlyError
 from .transport import AbortController
 from .utils import parseCommand, serializeCommandScope
 from .webhook import createWebhookHandler
-from .wire_types import GetMyCommandsOptions, SendMessageOptions, SetMyCommandsOptions, User
+from .wire_types import (
+    BotOptions,
+    GetMyCommandsOptions,
+    SendMessageOptions,
+    SetMyCommandsOptions,
+    User,
+)
 
 
 def normalize_polling_options(value=None):
@@ -64,9 +72,11 @@ async def sleep(ms, signal):
 
 
 class RiseonlyBot(ApiClient):
-    def __init__(self, token: str, options=None, **kwargs):
+    def __init__(
+        self, token: str, options: BotOptions | None = None, **kwargs: Unpack[BotOptionsKeywords]
+    ) -> None:
         config = sdk_options(options, **kwargs)
-        super().__init__(token, config)
+        super().__init__(token, cast(Any, config))
         self._listeners: dict[str, list[Callable[..., Any]]] = {
             key: []
             for key in (

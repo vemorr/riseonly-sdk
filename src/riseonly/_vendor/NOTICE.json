@@ -7,7 +7,8 @@
     "Excluded development-only test and migration packages and bytecode caches.",
     "Updated logger namespaces and runtime import/version guidance to RiseOnly.",
     "Normalized internal symbols, documentation references and default MongoDB namespace.",
-    "Adapted runtime event handling, filters and scenes to RiseOnly wire models; reused keyboard and formatting utilities with RiseOnly model types."
+    "Adapted runtime event handling, filters and scenes to RiseOnly wire models; reused keyboard and formatting utilities with RiseOnly model types.",
+    "Updated bot context, dispatcher and FSM annotations to the public RiseOnly Bot type."
   ],
   "upstream_sha256": {
     "__meta__.py": "6dfdf7ed3b2ac436ef2e602b5674eee80916156bc0efe00afe193eace03a58be",

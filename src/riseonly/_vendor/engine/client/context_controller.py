@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, Self
 from pydantic import BaseModel, PrivateAttr
 
 if TYPE_CHECKING:
-    from riseonly._vendor.engine.client.bot import Bot
+    from riseonly.framework_bot import Bot
 
 
 class BotContextController(BaseModel):

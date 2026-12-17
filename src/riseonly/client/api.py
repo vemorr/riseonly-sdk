@@ -5,11 +5,12 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import Any, Self, cast
 
 import aiohttp
+from typing_extensions import Unpack
 
-from .._support import UNSET, dumps, invoke, loads, positive, sdk_options
+from .._support import UNSET, _Unset, dumps, invoke, loads, positive, sdk_options
 from ..constants import CANONICAL_API_PREFIX, DEFAULT_API_BASE, IDEMPOTENCY_HEADER
 from ..errors import (
     RiseonlyAbortError,
@@ -25,7 +26,9 @@ from ..wire_types import (
     BotCommand,
     BotDescription,
     BotName,
+    Capabilities,
     Chat,
+    ClientOptions,
     DeleteMessageOptions,
     DeleteMyCommandsOptions,
     DeleteWebhookOptions,
@@ -51,6 +54,7 @@ from ..wire_types import (
     User,
     WebhookInfo,
 )
+from . import _typing as client_typing
 
 
 def split_request_options(options):
@@ -67,7 +71,12 @@ def split_request_options(options):
 
 
 class ApiClient:
-    def __init__(self, token: str, options=None, **kwargs):
+    def __init__(
+        self,
+        token: str,
+        options: ClientOptions | None = None,
+        **kwargs: Unpack[client_typing.ClientOptionsKeywords],
+    ) -> None:
         if not token or not token.strip():
             raise ValueError("bot token is required")
         config = sdk_options(options, **kwargs)
@@ -94,7 +103,7 @@ class ApiClient:
     def use_compatible_endpoint(self):
         return self.useCompatibleEndpoint
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> Self:
         if self._closed:
             raise RuntimeError("client is closed")
         return self
@@ -189,7 +198,7 @@ class ApiClient:
             if isinstance(response, aiohttp.ClientResponse):
                 response.release()
 
-    async def getCapabilities(self, signal: AbortSignal | None = None) -> dict:
+    async def getCapabilities(self, signal: AbortSignal | None = None) -> Capabilities:
         status, body = await self._fetch_json(
             f"{self.baseUrl}{CANONICAL_API_PREFIX}/capabilities",
             {"method": "GET", "headers": {"Accept": "application/json"}},
@@ -201,9 +210,15 @@ class ApiClient:
             )
         if not isinstance(body, dict) or not isinstance(body.get("methods"), list):
             raise RiseonlyResponseError("capabilities response is invalid", status)
-        return body
+        return cast(Capabilities, body)
 
-    async def callMethod(self, method: str, payload=None, options=None, **kwargs) -> Any:
+    async def callMethod(
+        self,
+        method: str,
+        payload=None,
+        options=None,
+        **kwargs: Unpack[client_typing.RequestOptionsKeywords],
+    ) -> Any:
         return (await self.request(method, payload, options, **kwargs))["result"]
 
     async def request(self, method: str, payload=None, options=None, **kwargs) -> dict:
@@ -260,121 +275,213 @@ class ApiClient:
             media = {key: value for key, value in media.items() if type(value) in (str, int, float)}
         return await self._payload_call(method, {**(options or {}), **kwargs, field: media})
 
-    async def getStartLink(self, startParam=UNSET, options=None, **kwargs) -> str:
-        if "start_param" in kwargs:
+    async def getStartLink(
+        self,
+        startParam: str | None | _Unset = UNSET,
+        options: RequestOptions | None = None,
+        **kwargs: Unpack[client_typing.StartLinkKeywords],
+    ) -> str:
+        request_kwargs: dict[str, Any] = dict(kwargs)
+        if "start_param" in request_kwargs:
             if startParam is not UNSET:
                 raise TypeError("Specify only one start parameter")
-            startParam = kwargs.pop("start_param")
-        return await self.callMethod("getStartLink", {"start_param": startParam}, options, **kwargs)
+            startParam = request_kwargs.pop("start_param")
+        return await self.callMethod(
+            "getStartLink", {"start_param": startParam}, options, **request_kwargs
+        )
 
-    async def getMe(self, options: RequestOptions | None = None, **kwargs) -> User:
+    async def getMe(
+        self,
+        options: RequestOptions | None = None,
+        **kwargs: Unpack[client_typing.RequestOptionsKeywords],
+    ) -> User:
         return await self.callMethod("getMe", {}, options, **kwargs)
 
-    async def getWebhookInfo(self, options: RequestOptions | None = None, **kwargs) -> WebhookInfo:
+    async def getWebhookInfo(
+        self,
+        options: RequestOptions | None = None,
+        **kwargs: Unpack[client_typing.RequestOptionsKeywords],
+    ) -> WebhookInfo:
         return await self.callMethod("getWebhookInfo", {}, options, **kwargs)
 
-    async def getMyName(self, options: RequestOptions | None = None, **kwargs) -> BotName:
+    async def getMyName(
+        self,
+        options: RequestOptions | None = None,
+        **kwargs: Unpack[client_typing.RequestOptionsKeywords],
+    ) -> BotName:
         return await self.callMethod("getMyName", {}, options, **kwargs)
 
     async def getMyDescription(
-        self, options: RequestOptions | None = None, **kwargs
+        self,
+        options: RequestOptions | None = None,
+        **kwargs: Unpack[client_typing.RequestOptionsKeywords],
     ) -> BotDescription:
         return await self.callMethod("getMyDescription", {}, options, **kwargs)
 
-    async def removeMyProfilePhoto(self, options: RequestOptions | None = None, **kwargs) -> bool:
+    async def removeMyProfilePhoto(
+        self,
+        options: RequestOptions | None = None,
+        **kwargs: Unpack[client_typing.RequestOptionsKeywords],
+    ) -> bool:
         return await self.callMethod("removeMyProfilePhoto", {}, options, **kwargs)
 
-    async def sendMessage(self, options: SendMessageOptions | None = None, **kwargs) -> Message:
+    async def sendMessage(
+        self,
+        options: SendMessageOptions | None = None,
+        **kwargs: Unpack[client_typing.SendMessageOptionsKeywords],
+    ) -> Message:
         return await self._payload_call("sendMessage", options, **kwargs)
 
     async def uploadMedia(
-        self, options: UploadMediaOptions | None = None, **kwargs
+        self,
+        options: UploadMediaOptions | None = None,
+        **kwargs: Unpack[client_typing.UploadMediaOptionsKeywords],
     ) -> UploadedMedia:
         return await self._payload_call("uploadMedia", options, **kwargs)
 
     async def editMessageText(
-        self, options: EditMessageTextOptions | None = None, **kwargs
+        self,
+        options: EditMessageTextOptions | None = None,
+        **kwargs: Unpack[client_typing.EditMessageTextOptionsKeywords],
     ) -> Message:
         return await self._payload_call("editMessageText", options, **kwargs)
 
-    async def deleteMessage(self, options: DeleteMessageOptions | None = None, **kwargs) -> bool:
+    async def deleteMessage(
+        self,
+        options: DeleteMessageOptions | None = None,
+        **kwargs: Unpack[client_typing.DeleteMessageOptionsKeywords],
+    ) -> bool:
         return await self._payload_call("deleteMessage", options, **kwargs)
 
-    async def sendChatAction(self, options: SendChatActionOptions | None = None, **kwargs) -> bool:
+    async def sendChatAction(
+        self,
+        options: SendChatActionOptions | None = None,
+        **kwargs: Unpack[client_typing.SendChatActionOptionsKeywords],
+    ) -> bool:
         return await self._payload_call("sendChatAction", options, **kwargs)
 
-    async def getUpdates(self, options: GetUpdatesOptions | None = None, **kwargs) -> list[Update]:
+    async def getUpdates(
+        self,
+        options: GetUpdatesOptions | None = None,
+        **kwargs: Unpack[client_typing.GetUpdatesOptionsKeywords],
+    ) -> list[Update]:
         return await self._payload_call("getUpdates", options, **kwargs)
 
     async def setWebhook(
-        self, options: SetWebhookOptions | None = None, **kwargs
+        self,
+        options: SetWebhookOptions | None = None,
+        **kwargs: Unpack[client_typing.SetWebhookOptionsKeywords],
     ) -> SetWebhookResult:
         return await self._payload_call("setWebhook", options, **kwargs)
 
-    async def deleteWebhook(self, options: DeleteWebhookOptions | None = None, **kwargs) -> bool:
+    async def deleteWebhook(
+        self,
+        options: DeleteWebhookOptions | None = None,
+        **kwargs: Unpack[client_typing.DeleteWebhookOptionsKeywords],
+    ) -> bool:
         return await self._payload_call("deleteWebhook", options, **kwargs)
 
-    async def setMyCommands(self, options: SetMyCommandsOptions | None = None, **kwargs) -> bool:
+    async def setMyCommands(
+        self,
+        options: SetMyCommandsOptions | None = None,
+        **kwargs: Unpack[client_typing.SetMyCommandsOptionsKeywords],
+    ) -> bool:
         return await self._payload_call("setMyCommands", options, **kwargs)
 
     async def getMyCommands(
-        self, options: GetMyCommandsOptions | None = None, **kwargs
+        self,
+        options: GetMyCommandsOptions | None = None,
+        **kwargs: Unpack[client_typing.GetMyCommandsOptionsKeywords],
     ) -> list[BotCommand]:
         return await self._payload_call("getMyCommands", options, **kwargs)
 
     async def deleteMyCommands(
-        self, options: DeleteMyCommandsOptions | None = None, **kwargs
+        self,
+        options: DeleteMyCommandsOptions | None = None,
+        **kwargs: Unpack[client_typing.DeleteMyCommandsOptionsKeywords],
     ) -> bool:
         return await self._payload_call("deleteMyCommands", options, **kwargs)
 
-    async def setMyName(self, options: SetMyNameOptions | None = None, **kwargs) -> bool:
+    async def setMyName(
+        self,
+        options: SetMyNameOptions | None = None,
+        **kwargs: Unpack[client_typing.SetMyNameOptionsKeywords],
+    ) -> bool:
         return await self._payload_call("setMyName", options, **kwargs)
 
     async def setMyDescription(
-        self, options: SetMyDescriptionOptions | None = None, **kwargs
+        self,
+        options: SetMyDescriptionOptions | None = None,
+        **kwargs: Unpack[client_typing.SetMyDescriptionOptionsKeywords],
     ) -> bool:
         return await self._payload_call("setMyDescription", options, **kwargs)
 
     async def setMyProfilePhoto(
-        self, options: SetMyProfilePhotoOptions | None = None, **kwargs
+        self,
+        options: SetMyProfilePhotoOptions | None = None,
+        **kwargs: Unpack[client_typing.SetMyProfilePhotoOptionsKeywords],
     ) -> bool:
         return await self._payload_call("setMyProfilePhoto", options, **kwargs)
 
     async def answerCallbackQuery(
-        self, options: AnswerCallbackQueryOptions | None = None, **kwargs
+        self,
+        options: AnswerCallbackQueryOptions | None = None,
+        **kwargs: Unpack[client_typing.AnswerCallbackQueryOptionsKeywords],
     ) -> bool:
         return await self._payload_call("answerCallbackQuery", options, **kwargs)
 
-    async def getChat(self, options: GetChatOptions | None = None, **kwargs) -> Chat:
+    async def getChat(
+        self,
+        options: GetChatOptions | None = None,
+        **kwargs: Unpack[client_typing.GetChatOptionsKeywords],
+    ) -> Chat:
         return await self._payload_call("getChat", options, **kwargs)
 
     async def sendPhoto(
-        self, photo: MediaInput, options: SendMediaOptions | None = None, **kwargs
+        self,
+        photo: MediaInput,
+        options: SendMediaOptions | None = None,
+        **kwargs: Unpack[client_typing.SendMediaOptionsKeywords],
     ) -> Message:
         return await self._send_media("sendPhoto", "photo", photo, options, **kwargs)
 
     async def sendVideo(
-        self, video: MediaInput, options: SendMediaOptions | None = None, **kwargs
+        self,
+        video: MediaInput,
+        options: SendMediaOptions | None = None,
+        **kwargs: Unpack[client_typing.SendMediaOptionsKeywords],
     ) -> Message:
         return await self._send_media("sendVideo", "video", video, options, **kwargs)
 
     async def sendDocument(
-        self, document: MediaInput, options: SendMediaOptions | None = None, **kwargs
+        self,
+        document: MediaInput,
+        options: SendMediaOptions | None = None,
+        **kwargs: Unpack[client_typing.SendMediaOptionsKeywords],
     ) -> Message:
         return await self._send_media("sendDocument", "document", document, options, **kwargs)
 
     async def sendAudio(
-        self, audio: MediaInput, options: SendMediaOptions | None = None, **kwargs
+        self,
+        audio: MediaInput,
+        options: SendMediaOptions | None = None,
+        **kwargs: Unpack[client_typing.SendMediaOptionsKeywords],
     ) -> Message:
         return await self._send_media("sendAudio", "audio", audio, options, **kwargs)
 
     async def sendVoice(
-        self, voice: MediaInput, options: SendMediaOptions | None = None, **kwargs
+        self,
+        voice: MediaInput,
+        options: SendMediaOptions | None = None,
+        **kwargs: Unpack[client_typing.SendMediaOptionsKeywords],
     ) -> Message:
         return await self._send_media("sendVoice", "voice", voice, options, **kwargs)
 
     async def sendAnimation(
-        self, animation: MediaInput, options: SendMediaOptions | None = None, **kwargs
+        self,
+        animation: MediaInput,
+        options: SendMediaOptions | None = None,
+        **kwargs: Unpack[client_typing.SendMediaOptionsKeywords],
     ) -> Message:
         return await self._send_media("sendAnimation", "animation", animation, options, **kwargs)
 

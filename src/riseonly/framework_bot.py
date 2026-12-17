@@ -10,18 +10,22 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from collections.abc import Sequence
 from contextlib import asynccontextmanager
-from typing import Any, cast
+from types import TracebackType
+from typing import Any, Self, TypeVar, cast
 
 from pydantic import BaseModel, TypeAdapter
 
 from riseonly._vendor.engine.client.session.middlewares.manager import RequestMiddlewareManager
 from riseonly._vendor.engine.methods import TelegramMethod
 
+from . import methods as _methods
 from .client import ApiClient
 from .client.default import Default, DefaultBotProperties
 from .constants import SUPPORTED_METHODS
 from .methods import METHOD_CLASSES
+from .transport import AbortSignal, Fetch
 from .types import (
     BotCommand,
     BotDescription,
@@ -34,7 +38,17 @@ from .types import (
     User,
     WebhookInfo,
 )
+from .types.models import (
+    BotCommandInput,
+    CommandScopeInput,
+    MediaInput,
+    ProfilePhotoInput,
+    ReplyMarkupInput,
+)
 from .utils import serializeCommandScope
+from .wire_types import Capabilities, ChatAction, UpdateType, UploadMediaType
+
+ResultT = TypeVar("ResultT")
 
 _RESULT_TYPES: dict[str, Any] = {
     "getMe": User,
@@ -76,13 +90,18 @@ class RiseonlySession:
     def timeout(self) -> float:
         return self.api.requestTimeoutMs / 1000
 
-    async def close(self):
+    async def close(self) -> None:
         await self.api.close()
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> Self:
         return self
 
-    async def __aexit__(self, *_):
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         await self.close()
 
 
@@ -100,9 +119,28 @@ class Bot:
         *,
         default: DefaultBotProperties | None = None,
         bot_id: int | None = None,
-        **options: Any,
-    ):
-        self.api = ApiClient(token, options)
+        base_url: str | None = None,
+        fetch: Fetch | None = None,
+        request_timeout_ms: int | float | None = None,
+        use_compatible_endpoint: bool | None = None,
+        baseUrl: str | None = None,
+        requestTimeoutMs: int | float | None = None,
+        useCompatibleEndpoint: bool | None = None,
+    ) -> None:
+        options = {
+            key: value
+            for key, value in {
+                "base_url": base_url,
+                "fetch": fetch,
+                "request_timeout_ms": request_timeout_ms,
+                "use_compatible_endpoint": use_compatible_endpoint,
+                "baseUrl": baseUrl,
+                "requestTimeoutMs": requestTimeoutMs,
+                "useCompatibleEndpoint": useCompatibleEndpoint,
+            }.items()
+            if value is not None
+        }
+        self.api = ApiClient(token, cast(Any, options))
         self.token = self.api.token
         self.default = default or DefaultBotProperties()
         self.id = (
@@ -113,11 +151,16 @@ class Bot:
         self.session = RiseonlySession(self.api)
         self._me_task: asyncio.Task[User] | None = None
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> Self:
         await self.api.__aenter__()
         return self
 
-    async def __aexit__(self, *_):
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         await self.close()
 
     @asynccontextmanager
@@ -128,7 +171,7 @@ class Bot:
             if auto_close:
                 await self.close()
 
-    async def close(self):
+    async def close(self) -> None:
         if self._me_task is not None:
             if not self._me_task.done():
                 self._me_task.cancel()
@@ -150,7 +193,9 @@ class Bot:
             return [self._serialize(item) for item in value]
         return value
 
-    async def __call__(self, method: TelegramMethod, request_timeout: float | None = None):
+    async def __call__(
+        self, method: TelegramMethod[ResultT], request_timeout: float | None = None
+    ) -> ResultT:
         if method.__api_method__ not in SUPPORTED_METHODS:
             raise ValueError(f"RiseOnly does not support method {method.__api_method__}")
 
@@ -223,7 +268,7 @@ class Bot:
             return adapter.validate_python(result, context={"bot": self})
 
         wrapped = self.session.middleware.wrap_middlewares(send)
-        return await wrapped(cast(Any, self), method)
+        return cast(ResultT, await wrapped(cast(Any, self), method))
 
     async def _call(self, name, payload):
         return await self(METHOD_CLASSES[name](**payload))
@@ -246,42 +291,332 @@ class Bot:
             names.insert(0, user.username)
         return names
 
-    async def get_capabilities(self, signal=None):
-        return await self.api.getCapabilities(signal)
+    async def get_capabilities(self, signal: AbortSignal | None = None) -> Capabilities:
+        return cast(Capabilities, await self.api.getCapabilities(signal))
 
-    async def get_me(self, **kwargs: Any) -> User:
-        return await self._call("getMe", {**kwargs})
-
-    async def get_start_link(self, start_param: str | None = None, **kwargs: Any) -> str:
-        return await self._call("getStartLink", {"start_param": start_param, **kwargs})
-
-    async def send_message(self, chat_id: str | int, text: str, **kwargs: Any) -> Message:
-        return await self._call("sendMessage", {"chat_id": chat_id, "text": text, **kwargs})
-
-    async def send_photo(self, chat_id: str | int, photo: Any, **kwargs: Any) -> Message:
-        return await self._call("sendPhoto", {"chat_id": chat_id, "photo": photo, **kwargs})
-
-    async def send_video(self, chat_id: str | int, video: Any, **kwargs: Any) -> Message:
-        return await self._call("sendVideo", {"chat_id": chat_id, "video": video, **kwargs})
-
-    async def send_document(self, chat_id: str | int, document: Any, **kwargs: Any) -> Message:
-        return await self._call(
-            "sendDocument", {"chat_id": chat_id, "document": document, **kwargs}
+    async def get_me(
+        self,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> User:
+        """Call getMe; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetMe(
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
-    async def send_audio(self, chat_id: str | int, audio: Any, **kwargs: Any) -> Message:
-        return await self._call("sendAudio", {"chat_id": chat_id, "audio": audio, **kwargs})
-
-    async def send_voice(self, chat_id: str | int, voice: Any, **kwargs: Any) -> Message:
-        return await self._call("sendVoice", {"chat_id": chat_id, "voice": voice, **kwargs})
-
-    async def send_animation(self, chat_id: str | int, animation: Any, **kwargs: Any) -> Message:
-        return await self._call(
-            "sendAnimation", {"chat_id": chat_id, "animation": animation, **kwargs}
+    async def get_start_link(
+        self,
+        start_param: str | None = None,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> str:
+        """Call getStartLink; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetStartLink(
+                start_param=start_param,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
-    async def upload_media(self, url: str, media_type: str, **kwargs: Any) -> UploadedMedia:
-        return await self._call("uploadMedia", {"url": url, "media_type": media_type, **kwargs})
+    async def send_message(
+        self,
+        chat_id: str | int,
+        text: str,
+        *,
+        parse_mode: str | Default | None = Default("parse_mode"),
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Message:
+        """Call sendMessage; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendMessage(
+                chat_id=chat_id,
+                text=text,
+                parse_mode=parse_mode,
+                disable_notification=disable_notification,
+                reply_to_message_id=reply_to_message_id,
+                message_thread_id=message_thread_id,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def send_photo(
+        self,
+        chat_id: str | int,
+        photo: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Message:
+        """Call sendPhoto; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendPhoto(
+                chat_id=chat_id,
+                photo=photo,
+                caption=caption,
+                disable_notification=disable_notification,
+                reply_to_message_id=reply_to_message_id,
+                message_thread_id=message_thread_id,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def send_video(
+        self,
+        chat_id: str | int,
+        video: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Message:
+        """Call sendVideo; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendVideo(
+                chat_id=chat_id,
+                video=video,
+                caption=caption,
+                disable_notification=disable_notification,
+                reply_to_message_id=reply_to_message_id,
+                message_thread_id=message_thread_id,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def send_document(
+        self,
+        chat_id: str | int,
+        document: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Message:
+        """Call sendDocument; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendDocument(
+                chat_id=chat_id,
+                document=document,
+                caption=caption,
+                disable_notification=disable_notification,
+                reply_to_message_id=reply_to_message_id,
+                message_thread_id=message_thread_id,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def send_audio(
+        self,
+        chat_id: str | int,
+        audio: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Message:
+        """Call sendAudio; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendAudio(
+                chat_id=chat_id,
+                audio=audio,
+                caption=caption,
+                disable_notification=disable_notification,
+                reply_to_message_id=reply_to_message_id,
+                message_thread_id=message_thread_id,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def send_voice(
+        self,
+        chat_id: str | int,
+        voice: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Message:
+        """Call sendVoice; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendVoice(
+                chat_id=chat_id,
+                voice=voice,
+                caption=caption,
+                disable_notification=disable_notification,
+                reply_to_message_id=reply_to_message_id,
+                message_thread_id=message_thread_id,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def send_animation(
+        self,
+        chat_id: str | int,
+        animation: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Message:
+        """Call sendAnimation; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendAnimation(
+                chat_id=chat_id,
+                animation=animation,
+                caption=caption,
+                disable_notification=disable_notification,
+                reply_to_message_id=reply_to_message_id,
+                message_thread_id=message_thread_id,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def upload_media(
+        self,
+        url: str,
+        media_type: UploadMediaType,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> UploadedMedia:
+        """Call uploadMedia; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.UploadMedia(
+                url=url,
+                media_type=media_type,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
     async def edit_message_text(
         self,
@@ -289,119 +624,464 @@ class Bot:
         chat_id: str | int | None = None,
         message_id: str | int | None = None,
         inline_message_id: str | None = None,
-        **kwargs: Any,
+        *,
+        parse_mode: str | Default | None = Default("parse_mode"),
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
     ) -> Message | bool:
-        return await self._call(
-            "editMessageText",
-            {
-                "text": text,
-                "chat_id": chat_id,
-                "message_id": message_id,
-                "inline_message_id": inline_message_id,
-                **kwargs,
-            },
+        """Call editMessageText; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.EditMessageText(
+                text=text,
+                chat_id=chat_id,
+                message_id=message_id,
+                inline_message_id=inline_message_id,
+                parse_mode=parse_mode,
+                reply_markup=reply_markup,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
     async def delete_message(
-        self, chat_id: str | int, message_id: str | int, **kwargs: Any
+        self,
+        chat_id: str | int,
+        message_id: str | int,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
     ) -> bool:
-        return await self._call(
-            "deleteMessage", {"chat_id": chat_id, "message_id": message_id, **kwargs}
+        """Call deleteMessage; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.DeleteMessage(
+                chat_id=chat_id,
+                message_id=message_id,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
-    async def send_chat_action(self, chat_id: str | int, action: str, **kwargs: Any) -> bool:
-        return await self._call("sendChatAction", {"chat_id": chat_id, "action": action, **kwargs})
+    async def send_chat_action(
+        self,
+        chat_id: str | int,
+        action: ChatAction,
+        *,
+        status_text: str | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> bool:
+        """Call sendChatAction; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SendChatAction(
+                chat_id=chat_id,
+                action=action,
+                status_text=status_text,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
     async def get_updates(
         self,
         offset: int | None = None,
         limit: int | None = None,
         timeout: int | None = None,
-        allowed_updates: list[str] | None = None,
-        **kwargs: Any,
+        allowed_updates: list[UpdateType] | None = None,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
     ) -> list[Update]:
-        return await self._call(
-            "getUpdates",
-            {
-                "offset": offset,
-                "limit": limit,
-                "timeout": timeout,
-                "allowed_updates": allowed_updates,
-                **kwargs,
-            },
+        """Call getUpdates; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetUpdates(
+                offset=offset,
+                limit=limit,
+                timeout=timeout,
+                allowed_updates=allowed_updates,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
-    async def set_webhook(self, url: str, **kwargs: Any) -> SetWebhookResult:
-        return await self._call("setWebhook", {"url": url, **kwargs})
-
-    async def delete_webhook(self, drop_pending_updates: bool | None = None, **kwargs: Any) -> bool:
-        return await self._call(
-            "deleteWebhook", {"drop_pending_updates": drop_pending_updates, **kwargs}
+    async def set_webhook(
+        self,
+        url: str,
+        *,
+        secret_token: str | None = None,
+        max_connections: int | None = None,
+        allowed_updates: list[UpdateType] | None = None,
+        drop_pending_updates: bool | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SetWebhookResult:
+        """Call setWebhook; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SetWebhook(
+                url=url,
+                secret_token=secret_token,
+                max_connections=max_connections,
+                allowed_updates=allowed_updates,
+                drop_pending_updates=drop_pending_updates,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
-    async def get_webhook_info(self, **kwargs: Any) -> WebhookInfo:
-        return await self._call("getWebhookInfo", {**kwargs})
+    async def delete_webhook(
+        self,
+        drop_pending_updates: bool | None = None,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> bool:
+        """Call deleteWebhook; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.DeleteWebhook(
+                drop_pending_updates=drop_pending_updates,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
+
+    async def get_webhook_info(
+        self,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> WebhookInfo:
+        """Call getWebhookInfo; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetWebhookInfo(
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
     async def set_my_commands(
         self,
-        commands: list[BotCommand | dict],
-        scope: Any = None,
+        commands: Sequence[BotCommandInput],
+        scope: CommandScopeInput | None = None,
         language_code: str | None = None,
-        **kwargs: Any,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
     ) -> bool:
-        return await self._call(
-            "setMyCommands",
-            {"commands": commands, "scope": scope, "language_code": language_code, **kwargs},
+        """Call setMyCommands; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SetMyCommands(
+                commands=commands,
+                scope=scope,
+                language_code=language_code,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
     async def get_my_commands(
-        self, scope: Any = None, language_code: str | None = None, **kwargs: Any
+        self,
+        scope: CommandScopeInput | None = None,
+        language_code: str | None = None,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
     ) -> list[BotCommand]:
-        return await self._call(
-            "getMyCommands", {"scope": scope, "language_code": language_code, **kwargs}
+        """Call getMyCommands; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetMyCommands(
+                scope=scope,
+                language_code=language_code,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
     async def delete_my_commands(
-        self, scope: Any = None, language_code: str | None = None, **kwargs: Any
+        self,
+        scope: CommandScopeInput | None = None,
+        language_code: str | None = None,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
     ) -> bool:
-        return await self._call(
-            "deleteMyCommands", {"scope": scope, "language_code": language_code, **kwargs}
+        """Call deleteMyCommands; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.DeleteMyCommands(
+                scope=scope,
+                language_code=language_code,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
-    async def set_my_name(self, name: str, **kwargs: Any) -> bool:
-        return await self._call("setMyName", {"name": name, **kwargs})
+    async def set_my_name(
+        self,
+        name: str,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> bool:
+        """Call setMyName; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SetMyName(
+                name=name,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
-    async def get_my_name(self, **kwargs: Any) -> BotName:
-        return await self._call("getMyName", {**kwargs})
+    async def get_my_name(
+        self,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> BotName:
+        """Call getMyName; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetMyName(
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
-    async def set_my_description(self, description: str, **kwargs: Any) -> bool:
-        return await self._call("setMyDescription", {"description": description, **kwargs})
+    async def set_my_description(
+        self,
+        description: str,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> bool:
+        """Call setMyDescription; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SetMyDescription(
+                description=description,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
-    async def get_my_description(self, **kwargs: Any) -> BotDescription:
-        return await self._call("getMyDescription", {**kwargs})
+    async def get_my_description(
+        self,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> BotDescription:
+        """Call getMyDescription; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetMyDescription(
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
-    async def set_my_profile_photo(self, photo: Any, **kwargs: Any) -> bool:
-        return await self._call("setMyProfilePhoto", {"photo": photo, **kwargs})
+    async def set_my_profile_photo(
+        self,
+        photo: ProfilePhotoInput,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> bool:
+        """Call setMyProfilePhoto; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.SetMyProfilePhoto(
+                photo=photo,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
-    async def remove_my_profile_photo(self, **kwargs: Any) -> bool:
-        return await self._call("removeMyProfilePhoto", {**kwargs})
+    async def remove_my_profile_photo(
+        self,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> bool:
+        """Call removeMyProfilePhoto; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.RemoveMyProfilePhoto(
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )
 
     async def answer_callback_query(
         self,
         callback_query_id: str,
         text: str | None = None,
         show_alert: bool | None = None,
-        **kwargs: Any,
+        *,
+        url: str | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
     ) -> bool:
-        return await self._call(
-            "answerCallbackQuery",
-            {
-                "callback_query_id": callback_query_id,
-                "text": text,
-                "show_alert": show_alert,
-                **kwargs,
-            },
+        """Call answerCallbackQuery; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.AnswerCallbackQuery(
+                callback_query_id=callback_query_id,
+                text=text,
+                show_alert=show_alert,
+                url=url,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
         )
 
-    async def get_chat(self, chat_id: str | int, **kwargs: Any) -> Chat:
-        return await self._call("getChat", {"chat_id": chat_id, **kwargs})
+    async def get_chat(
+        self,
+        chat_id: str | int,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> Chat:
+        """Call getChat; request_timeout is in seconds, timeout_ms in milliseconds."""
+        return await self(
+            _methods.GetChat(
+                chat_id=chat_id,
+                requestId=requestId,
+                request_id=request_id,
+                signal=signal,
+                timeoutMs=timeoutMs,
+                timeout_ms=timeout_ms,
+                request_timeout=request_timeout,
+            )
+        )

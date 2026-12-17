@@ -8,7 +8,7 @@
 - RiseOnly: **@vemorr**.
 - Портфолио: **[vemorr.dev](https://vemorr.dev)**.
 
-Версия SDK: **1.0.2**. Python **3.11–3.15**.
+Версия SDK: **1.0.3**. Python **3.11–3.15**.
 Код маршрутизации, middleware и FSM включён в библиотеку.
 
 ## Установка
@@ -38,10 +38,31 @@ python -m pip install '.[mongo]'
 Из собранного wheel:
 
 ```bash
-python -m pip install dist/riseonly_sdk-1.0.2-py3-none-any.whl
+python -m pip install dist/riseonly_sdk-1.0.3-py3-none-any.whl
 ```
 
 Имя дистрибутива — `riseonly-sdk`; импорт — `riseonly`.
+
+## Типизация и подсказки IDE
+
+Методы `Bot`, shortcuts сообщений и конструкторы запросов имеют явные параметры
+с типами. IDE показывает доступные аргументы; mypy проверяет их имена, значения
+и тип результата после `await`. Поддерживаются объекты моделей и типизированные словари.
+
+```python
+from riseonly import Bot
+from riseonly.types import Message
+
+async def send(bot: Bot) -> Message:
+    return await bot.send_message(
+        chat_id="chat-id",
+        text="<b>Привет</b>",
+        parse_mode="HTML",
+        disable_notification=True,
+        reply_to_message_id="message-id",
+        request_timeout=10,  # секунды; timeout_ms задаётся в миллисекундах
+    )
+```
 
 ## Быстрый старт
 
@@ -342,7 +363,7 @@ shutdown дожидается этих задач и закрывает клие
 python -m pip install -e '.[dev,redis]'
 python -m pytest -q
 python -m ruff check src tests scripts examples
-python -m mypy src/riseonly
+python -m mypy src/riseonly examples tests/typing/public_api.py
 python -m build
 ```
 

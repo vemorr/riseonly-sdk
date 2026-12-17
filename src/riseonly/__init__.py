@@ -37,7 +37,7 @@ from .utils import __all__ as _utils_all
 from .webhook import *  # noqa: F403
 from .webhook import __all__ as _webhook_all
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 __author__ = "vemorr"
 __maintainer__ = "vemorr"
 __all__ = (

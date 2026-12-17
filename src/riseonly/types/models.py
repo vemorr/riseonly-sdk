@@ -4,16 +4,34 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import ConfigDict, Field
 
+from riseonly._vendor.engine.client.default import Default
 from riseonly._vendor.engine.types import TelegramObject
 from riseonly._vendor.engine.types.custom import DateTime
 from riseonly._vendor.engine.types.update import UpdateTypeLookupError
 
+from .. import wire_types as wire
 from ..constants import UPDATE_TYPES
+from ..transport import AbortSignal
 from ..wire_types import UpdateType
+
+if TYPE_CHECKING:
+    from ..methods import (
+        AnswerCallbackQuery,
+        DeleteMessage,
+        EditMessageText,
+        RiseonlyMethod,
+        SendAnimation,
+        SendAudio,
+        SendDocument,
+        SendMessage,
+        SendPhoto,
+        SendVideo,
+        SendVoice,
+    )
 
 
 class User(TelegramObject):
@@ -204,71 +222,601 @@ class Message(TelegramObject):
     sticker: MediaFile | None = None
     reactions: list[ReactionCount] | None = None
 
-    def _send(self, method, payload, reply=False):
+    def _send(
+        self, method: str, payload: dict[str, Any], reply: bool = False
+    ) -> RiseonlyMethod[Any]:
         from ..methods import METHOD_CLASSES
 
         fields = {"chat_id": self.chat.id, **payload}
-        if self.message_thread_id is not None:
-            fields.setdefault("message_thread_id", self.message_thread_id)
-        if reply:
-            fields.setdefault("reply_to_message_id", self.message_id)
+        if fields.get("message_thread_id") is None:
+            fields["message_thread_id"] = self.message_thread_id
+        if reply and fields.get("reply_to_message_id") is None:
+            fields["reply_to_message_id"] = self.message_id
         return METHOD_CLASSES[method](**fields).as_(self.bot)
 
-    def answer(self, text: str, **kwargs):
-        return self._send("sendMessage", {"text": text, **kwargs})
+    def answer(
+        self,
+        text: str,
+        *,
+        parse_mode: str | Default | None = Default("parse_mode"),
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendMessage:
+        return cast(
+            "SendMessage",
+            self._send(
+                "sendMessage",
+                {
+                    "text": text,
+                    "parse_mode": parse_mode,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=False,
+            ),
+        )
 
-    def reply(self, text: str, **kwargs):
-        return self._send("sendMessage", {"text": text, **kwargs}, reply=True)
+    def reply(
+        self,
+        text: str,
+        *,
+        parse_mode: str | Default | None = Default("parse_mode"),
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendMessage:
+        return cast(
+            "SendMessage",
+            self._send(
+                "sendMessage",
+                {
+                    "text": text,
+                    "parse_mode": parse_mode,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=True,
+            ),
+        )
 
-    def edit_text(self, text: str, **kwargs):
+    def answer_photo(
+        self,
+        photo: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendPhoto:
+        return cast(
+            "SendPhoto",
+            self._send(
+                "sendPhoto",
+                {
+                    "photo": photo,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=False,
+            ),
+        )
+
+    def reply_photo(
+        self,
+        photo: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendPhoto:
+        return cast(
+            "SendPhoto",
+            self._send(
+                "sendPhoto",
+                {
+                    "photo": photo,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=True,
+            ),
+        )
+
+    def answer_video(
+        self,
+        video: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendVideo:
+        return cast(
+            "SendVideo",
+            self._send(
+                "sendVideo",
+                {
+                    "video": video,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=False,
+            ),
+        )
+
+    def reply_video(
+        self,
+        video: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendVideo:
+        return cast(
+            "SendVideo",
+            self._send(
+                "sendVideo",
+                {
+                    "video": video,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=True,
+            ),
+        )
+
+    def answer_audio(
+        self,
+        audio: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendAudio:
+        return cast(
+            "SendAudio",
+            self._send(
+                "sendAudio",
+                {
+                    "audio": audio,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=False,
+            ),
+        )
+
+    def reply_audio(
+        self,
+        audio: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendAudio:
+        return cast(
+            "SendAudio",
+            self._send(
+                "sendAudio",
+                {
+                    "audio": audio,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=True,
+            ),
+        )
+
+    def answer_voice(
+        self,
+        voice: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendVoice:
+        return cast(
+            "SendVoice",
+            self._send(
+                "sendVoice",
+                {
+                    "voice": voice,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=False,
+            ),
+        )
+
+    def reply_voice(
+        self,
+        voice: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendVoice:
+        return cast(
+            "SendVoice",
+            self._send(
+                "sendVoice",
+                {
+                    "voice": voice,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=True,
+            ),
+        )
+
+    def answer_document(
+        self,
+        document: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendDocument:
+        return cast(
+            "SendDocument",
+            self._send(
+                "sendDocument",
+                {
+                    "document": document,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=False,
+            ),
+        )
+
+    def reply_document(
+        self,
+        document: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendDocument:
+        return cast(
+            "SendDocument",
+            self._send(
+                "sendDocument",
+                {
+                    "document": document,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=True,
+            ),
+        )
+
+    def answer_animation(
+        self,
+        animation: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendAnimation:
+        return cast(
+            "SendAnimation",
+            self._send(
+                "sendAnimation",
+                {
+                    "animation": animation,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=False,
+            ),
+        )
+
+    def reply_animation(
+        self,
+        animation: MediaInput,
+        *,
+        caption: str | None = None,
+        disable_notification: bool | None = None,
+        reply_to_message_id: str | int | None = None,
+        message_thread_id: str | int | None = None,
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> SendAnimation:
+        return cast(
+            "SendAnimation",
+            self._send(
+                "sendAnimation",
+                {
+                    "animation": animation,
+                    "caption": caption,
+                    "disable_notification": disable_notification,
+                    "reply_to_message_id": reply_to_message_id,
+                    "message_thread_id": message_thread_id,
+                    "reply_markup": reply_markup,
+                    "requestId": requestId,
+                    "request_id": request_id,
+                    "signal": signal,
+                    "timeoutMs": timeoutMs,
+                    "timeout_ms": timeout_ms,
+                    "request_timeout": request_timeout,
+                },
+                reply=True,
+            ),
+        )
+
+    def edit_text(
+        self,
+        text: str,
+        *,
+        parse_mode: str | Default | None = Default("parse_mode"),
+        reply_markup: ReplyMarkupInput | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> EditMessageText:
         from ..methods import EditMessageText
 
         return EditMessageText(
-            chat_id=self.chat.id, message_id=self.message_id, text=text, **kwargs
+            chat_id=self.chat.id,
+            message_id=self.message_id,
+            text=text,
+            parse_mode=parse_mode,
+            reply_markup=reply_markup,
+            requestId=requestId,
+            request_id=request_id,
+            signal=signal,
+            timeoutMs=timeoutMs,
+            timeout_ms=timeout_ms,
+            request_timeout=request_timeout,
         ).as_(self.bot)
 
-    def delete(self, **kwargs):
+    def delete(
+        self,
+        *,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> DeleteMessage:
         from ..methods import DeleteMessage
 
-        return DeleteMessage(chat_id=self.chat.id, message_id=self.message_id, **kwargs).as_(
-            self.bot
-        )
-
-    def answer_photo(self, photo, **kwargs):
-        return self._send("sendPhoto", {"photo": photo, **kwargs}, reply=False)
-
-    def reply_photo(self, photo, **kwargs):
-        return self._send("sendPhoto", {"photo": photo, **kwargs}, reply=True)
-
-    def answer_video(self, video, **kwargs):
-        return self._send("sendVideo", {"video": video, **kwargs}, reply=False)
-
-    def reply_video(self, video, **kwargs):
-        return self._send("sendVideo", {"video": video, **kwargs}, reply=True)
-
-    def answer_audio(self, audio, **kwargs):
-        return self._send("sendAudio", {"audio": audio, **kwargs}, reply=False)
-
-    def reply_audio(self, audio, **kwargs):
-        return self._send("sendAudio", {"audio": audio, **kwargs}, reply=True)
-
-    def answer_voice(self, voice, **kwargs):
-        return self._send("sendVoice", {"voice": voice, **kwargs}, reply=False)
-
-    def reply_voice(self, voice, **kwargs):
-        return self._send("sendVoice", {"voice": voice, **kwargs}, reply=True)
-
-    def answer_document(self, document, **kwargs):
-        return self._send("sendDocument", {"document": document, **kwargs}, reply=False)
-
-    def reply_document(self, document, **kwargs):
-        return self._send("sendDocument", {"document": document, **kwargs}, reply=True)
-
-    def answer_animation(self, animation, **kwargs):
-        return self._send("sendAnimation", {"animation": animation, **kwargs}, reply=False)
-
-    def reply_animation(self, animation, **kwargs):
-        return self._send("sendAnimation", {"animation": animation, **kwargs}, reply=True)
+        return DeleteMessage(
+            chat_id=self.chat.id,
+            message_id=self.message_id,
+            requestId=requestId,
+            request_id=request_id,
+            signal=signal,
+            timeoutMs=timeoutMs,
+            timeout_ms=timeout_ms,
+            request_timeout=request_timeout,
+        ).as_(self.bot)
 
 
 class CallbackQuery(TelegramObject):
@@ -280,11 +828,32 @@ class CallbackQuery(TelegramObject):
     data: str | None = None
     game_short_name: str | None = None
 
-    def answer(self, text=None, show_alert=False, **kwargs):
+    def answer(
+        self,
+        text: str | None = None,
+        show_alert: bool | None = False,
+        *,
+        url: str | None = None,
+        requestId: str | None = None,
+        request_id: str | None = None,
+        signal: AbortSignal | None = None,
+        timeoutMs: int | float | None = None,
+        timeout_ms: int | float | None = None,
+        request_timeout: int | float | None = None,
+    ) -> AnswerCallbackQuery:
         from ..methods import AnswerCallbackQuery
 
         return AnswerCallbackQuery(
-            callback_query_id=self.id, text=text, show_alert=show_alert, **kwargs
+            callback_query_id=self.id,
+            text=text,
+            show_alert=show_alert,
+            url=url,
+            requestId=requestId,
+            request_id=request_id,
+            signal=signal,
+            timeoutMs=timeoutMs,
+            timeout_ms=timeout_ms,
+            request_timeout=request_timeout,
         ).as_(self.bot)
 
 
@@ -410,6 +979,20 @@ class ErrorEvent(TelegramObject):
     update: Update
     exception: Exception
 
+
+# Typed input dictionaries and model objects are both accepted by constructors.
+MediaInput = str | MediaReference | wire.MediaReference
+ReplyMarkupInput = ReplyMarkup | wire.ReplyMarkup
+CommandScopeInput = (
+    str
+    | BotCommandScopeDefault
+    | BotCommandScopeAllPrivateChats
+    | BotCommandScopeAllGroupChats
+    | BotCommandScopeChat
+    | wire.BotCommandScope
+)
+ProfilePhotoInput = str | ProfilePhotoReference | wire.ProfilePhotoReference
+BotCommandInput = BotCommand | wire.BotCommand
 
 for _model in (
     User,
