@@ -1,0 +1,7 @@
+include LICENSE README.md AUTHORS.md CONTRIBUTING.md
+recursive-include src/riseonly *.py py.typed
+recursive-include examples *.py
+recursive-include tests *.py *.mjs *.ts *.md LICENSE
+recursive-include scripts *.py
+
+recursive-include src/riseonly/_vendor *.py py.typed LICENSE NOTICE.json
